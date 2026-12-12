@@ -25,25 +25,8 @@ public sealed partial class PassengerTools
         + "introduce_parameter, encapsulate_field, optimize_imports, code_cleanup";
 
     [McpServerTool(Name = McpTools.Refactor, Title = "Refactor across the solution", Destructive = true), Description(
-        "Runs one of the IDE's C# refactorings (kind) at path, line, column (a selection to endLine:endColumn), as its command " +
-        "and dialog do, saving every file it touches. " +
-        "options is one JSON object, by kind:\nchange_signature (a method or constructor): {name, returnType, parameters: " +
-        "[{from: \"oldName\", name?, type?, modifier?, defaultValue?} for each kept, in the new order; {type, name, callValue " +
-        "(what every call passes), modifier?, defaultValue?} for a new one]}; a parameter left out is removed.\nmove (a type): " +
-        "{file: \"Circle.cs\"}, a new file beside its own, or {namespace: \"Shop.Sales\"}.\nextract_interface (a class, struct " +
-        "or record): {name, file, members: [...]}, all public members by default.\npull_members_up: {target: a base type, " +
-        "members: [...], abstract: [...]}; push_members_down: {targets: [derived classes], members, abstract}; a member by its " +
-        "text as described (\"Add(int): void\"), its name when that is one member, or its id.\nsafe_delete (a declaration or " +
-        "use): refused, listing the usages that would break, unless {deleteAnyway: true}.\nintroduce_field, " +
-        "introduce_parameter (an expression selected), encapsulate_field (a field): the language server's, {action, choice} " +
-        "naming one where it offers several.\noptimize_imports, code_cleanup: {scope: file, project or solution}, by default " +
-        "path's file, a .csproj path's project, or with no path the solution; code_cleanup reformats XAML too.\nWithout " +
-        "options, a kind with a dialog (change_signature, move, extract_interface, pull_members_up, push_members_down) " +
-        "answers as describe true does for any. Applied, it answers each file created, changed, moved or deleted, the lines its edits start on, and what it " +
-        "left alone.\nIn a GDScript: extract_variable, extract_function, introduce_parameter ({name}, over a selection), inline, " +
-        "safe_delete, change_signature of a function or signal ({name, parameters: [{from, name?, type?, defaultValue?} | " +
-        "{name, type?, defaultValue?, callValue}]}) and move ({script}), scenes' connections and C# followed, refused naming any " +
-        "use it can't see.")]
+        "Runs an IDE refactoring (kind: " + RefactorKinds + ") at path, line, column (and optional endLine/endColumn), saving touched files. " +
+        "Use describe: true (or omit options on dialog kinds) to inspect the options schema for kind.")]
     public Task<RefactorAnswer> Refactor(
         string kind,
         string? path = null,

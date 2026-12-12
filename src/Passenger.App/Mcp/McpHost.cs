@@ -39,6 +39,18 @@ public static partial class McpHost
         string other => throw new FormatException($"{LanguageServerVariable} takes off or on, not '{other}'"),
     };
 
+    /// <summary>The variable that selects the exposed MCP tool surface (<c>lean</c> by default, or <c>full</c> for every tool).</summary>
+    [IdentifierHome]
+    public const string SurfaceVariable = "PASSENGER_MCP_SURFACE";
+
+    /// <summary>Whether <c>tools/list</c> exposes the compact CascadeIDE surface (<c>lean</c>, the default) or every tool (<c>full</c>).</summary>
+    public static bool IsLeanSurface => Environment.GetEnvironmentVariable(SurfaceVariable) switch
+    {
+        null or "" or "lean" => true,
+        "full" => false,
+        string other => throw new FormatException($"{SurfaceVariable} takes lean or full, not '{other}'"),
+    };
+
     /// <summary>Where windows listen, one socket each, beside the process's <c>PID.open</c>: the state folder's socket folder
     /// (<see cref="SocketFolders"/>), where Passenger's other sockets are too.</summary>
     public static string SocketFolder => SocketFolders.For(StateStore.DefaultRoot);
@@ -235,10 +247,15 @@ public static partial class McpHost
         };
     }
 
-    /// <summary>The tools an agent is offered, by how it reaches Passenger: beside a person (<paramref name="attached"/>) every
-    /// one, else those that mean something with nobody there (<see cref="McpTools.AttachedOnly"/>).</summary>
-    internal static IEnumerable<McpServerTool> ToolsOf(bool attached) =>
-        Tools.Where(tool => attached || !McpTools.AttachedOnly.Contains(tool.ProtocolTool.Name));
+    /// <summary>The tools an agent is offered, by how it reaches Passenger (<paramref name="attached"/>) and
+    /// <see cref="IsLeanSurface"/>.</summary>
+    internal static IEnumerable<McpServerTool> ToolsOf(bool attached)
+    {
+        bool lean = IsLeanSurface;
+        return Tools.Where(tool =>
+            (attached || !McpTools.AttachedOnly.Contains(tool.ProtocolTool.Name))
+            && (!lean || McpTools.LeanSurface.Contains(tool.ProtocolTool.Name)));
+    }
 
     /// <summary>How long an MCP mode the system asked to end takes to end as the end of its input ends it, before it goes
     /// however far it got.</summary>

@@ -131,6 +131,7 @@
     <PackageReference Include="AIGuiders.Platform.Notations.Presentation.Topology" />
     <PackageReference Include="AIGuiders.Platform.Execution.Presentation.Binding" />
     <PackageReference Include="AIGuiders.Cdp.ScriptableIde" />
+    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" />
   </ItemGroup>
 

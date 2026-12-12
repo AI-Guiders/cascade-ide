@@ -982,17 +982,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.Rename, Title = "Rename a symbol", Destructive = true), Description(
-        "Renames the symbol at a position everywhere it is used, as Rename does, and saves the files: a C# symbol's XAML too " +
-        "(bindings, x:DataType, x:Static, handlers, tags; from any of them as from its declaration) and the MVVM Toolkit's " +
-        "property or command made of it, a type's files named " +
-        "after it (Foo.cs, Foo.Designer.cs, Foo.axaml) unless renameFiles is false, and always its XAML's x:Class and " +
-        "Razor component (Foo.razor, Foo.razor.css); an Aspire resource's name where its AppHost " +
-        "declares it and its services read it; a Godot node's name (in a scene, or a GetNode path) in its scenes and the code's paths; " +
-        "a Godot input action, group, animation, autoload, shader parameter or translation key a string names, where defined and in each string; " +
-        "a XAML element's name with its code-behind's uses; a Reqnroll step (from a step, or its definition's expression: newName " +
-        "the new expression, its parameters as they were), in its attribute and every step; a JSON property (in " +
-        "package.json's scripts, every npm run of one); a compose file's names, its override's too. MSBuild files have none. " +
-        "force renames a GDScript member despite uses Passenger can't see, leaving them.")]
+        "Renames the symbol at a position everywhere it is used and saves the touched files. " +
+        "renameFiles (default true) renames matching type files; force overrides unseen GDScript usages.")]
     public Task<string> Rename(string newName, string? path = null, int? line = null, int? column = null, string? symbol = null,
         bool renameFiles = true, bool force = false,
         CancellationToken cancel = default) => OnUi(cancel, () => Patience.RunAsync(Editors.Commands, () => Session.CSharp?.Session, async patience =>
@@ -1509,10 +1500,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         IReadOnlyList<Place> places = await Places(await session.WrittenAsync([.. kept.Select(s => s.Location)], cancel), cancel);
         // Each one's container as the exact find names it, a type's namespace too.
         IReadOnlyList<string?> containers = await session.ContainersAsync([.. kept.Select(s => s.Location)], cancel) ?? [.. kept.Select(s => s.Owner)];
-        return Held([.. indexers, .. kept.Select((s, i) => new SymbolFound(s.Name, SymbolKinds.Name(s.Kind), containers[i], places[i].Path, places[i].Line, places[i].Column))],
+        return Held([.. indexers, .. kept.Select((s, i) => new SymbolFound(s.Name, SymbolKinds.Name(s.Kind), containers[i], places[i].Path, places[i].Line, places[i].Column)
+        {
+            Anchor = AnchorResolver.FormatMemberAnchor(places[i].Path, s.Name, places[i].Line),
+        })],
             "symbol", NarrowedSymbols, matching.Count - kept.Count, LargerLimit, note: without);
 
-        static SymbolFound Found(NamedPlace n) => new(n.Name, n.Kind, n.Container, n.Path, n.Line, n.Column) { Id = n.Id };
+        static SymbolFound Found(NamedPlace n) => new(n.Name, n.Kind, n.Container, n.Path, n.Line, n.Column)
+        {
+            Id = n.Id,
+            Anchor = AnchorResolver.FormatMemberAnchor(n.Path, n.Name, n.Line),
+        };
     });
 
     /// <summary>How the files of a change that an answer named none of are read.</summary>
@@ -2529,19 +2527,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // The debugger
 
     [McpServerTool(Name = McpTools.BreakpointSet, Title = "Set a breakpoint", Destructive = true), Description(
-        "Sets, changes or with remove takes away a breakpoint: on a line (path, line; in XAML where its first element or " +
-        "attribute is made or set, or attribute's property; in C# at the statement the line begins, or with column inside the " +
-        "lambda there); on an exception type (its full name, or \"Any " +
-        "exception\", which remove only turns off), in its scenarios (all by default); XAML Binding Errors (bindingErrors: a " +
-        "debugged app stops as a binding fails, $bindingError's members saying how); GDScript Errors (scriptErrors: a debugged " +
-        "Godot game stops at a script error, on by default); or Break When " +
-        "Value Changes on control's property (as app_details names it) in the app debugged, for the " +
-        "session, condition reading newValue, oldValue and control. condition is a C# bool (GDScript in .gd); hitCondition \"==3\", \">=2\" or " +
-        "\"%2\"; logMessage (\"count is {count}\", \\{ for a brace) is written each hit; suspend false makes a tracepoint. Or on a method " +
-        "(method: Name, Type.Name or Namespace.Type.Name(int, ref string?) for one overload, Type..ctor a constructor), stopping as it begins. A line or method " +
-        "breakpoint takes temporary (removed once hit) and waitFor, another's place (\"Program.cs:12\") or method, whose hit it waits " +
-        "for, and snapshot: each hit captures the stack and locals (and capture's expressions) and goes on, snapshotLimit (100) " +
-        "a session. Bound at once while debugging.")]
+        "Sets, changes or removes (remove: true) a breakpoint by line (path, line), method, exception, bindingErrors, scriptErrors, " +
+        "or control/property watch. Supports condition, hitCondition, logMessage (suspend: false for tracepoint), temporary, waitFor and snapshot.")]
     public Task<IReadOnlyList<BreakpointInfo>> SetBreakpoint(
         string? path = null,
         int? line = null,
@@ -5457,4 +5444,7 @@ public sealed record SymbolFound(string Name, string Kind, string? Container, st
 {
     /// <summary>Its documentation id, as an exact find gives it.</summary>
     public string? Id { get; init; }
+
+    /// <summary>Bracket anchor wire for <see cref="McpTools.Land"/> and anchored <see cref="McpTools.Edit"/>.</summary>
+    public string? Anchor { get; init; }
 }

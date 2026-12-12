@@ -212,6 +212,8 @@
     <PackageVersion Include="AIGuiders.Platform.Execution.Presentation.Binding" Version="0.32.4" />
     <!-- ScriptableIDE CSX host, anchor resolvers and evidence projection for CascadeIDE MCP and Script Pad. -->
     <PackageVersion Include="AIGuiders.Cdp.ScriptableIde" Version="0.1.67" />
+    <!-- Unified GoF command plane registry and descriptors for CascadeIDE commands and palette. -->
+    <PackageVersion Include="AIGuiders.Platform.Execution.CommandPlane" Version="0.32.4" />
   </ItemGroup>
   <!-- The project host (Passenger.Host): MSBuild compiled against at the oldest an SDK it may load carries (8.0.4xx's
        17.11), never copied, and MSBuildLocator at the version Roslyn's own build host uses. -->

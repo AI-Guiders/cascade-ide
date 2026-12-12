@@ -620,14 +620,20 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
             return connection.AdmitAsync(window!, told, cancel);
         });
         // A folder not trusted runs none of its code, nor are its feeds asked, for any agent: the person trusts it first.
-        if (refused is null && McpTools.Untrusted.TryGetValue(shown.Name, out string? untrusted)
+        string? innerCommand = shown.Name == McpTools.IdeExecuteCommand ? InnerCommandId(request.Params?.Arguments) : null;
+        string? untrustedGate = innerCommand is not null && McpTools.Untrusted.ContainsKey(innerCommand) ? innerCommand
+            : McpTools.Untrusted.ContainsKey(shown.Name) ? shown.Name : null;
+        if (refused is null && untrustedGate is not null
+            && McpTools.Untrusted.TryGetValue(untrustedGate, out string? untrusted)
+            && !ChangesNothing(shown, request.Params?.Arguments)
             && await UiThread.InvokeAsync(() => window!.Session is { Folder: not null, Trusted: false }))
         {
             refused = untrusted;
         }
-        if (refused is null && Asks(shown) && !ChangesNothing(shown, request.Params?.Arguments))
+        if (refused is null && AsksFor(shown, request.Params?.Arguments, out Tool? askTool, out IDictionary<string, JsonElement>? askArgs)
+            && !ChangesNothing(shown, request.Params?.Arguments))
         {
-            refused = await UiThread.InvokeAsync(() => connection.AllowAsync(window!, shown, request.Params?.Arguments, told, cancel));
+            refused = await UiThread.InvokeAsync(() => connection.AllowAsync(window!, askTool, askArgs, told, cancel));
         }
         if (refused is not null)
         {
@@ -661,12 +667,63 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
     internal static bool Asks(Tool tool) => tool.Annotations is not ({ ReadOnlyHint: true } or { DestructiveHint: false });
 
     /// <summary>Whether a call of a tool that may change something changes nothing by what it is given, and so asks nobody:
-    /// godot_editor's reads (<see cref="PassengerTools.GodotEditorReads"/>), and ide_action of an action a tool does, which it
-    /// refuses (<see cref="McpTools.Covered"/>).</summary>
-    private static bool ChangesNothing(Tool tool, IDictionary<string, JsonElement>? arguments) =>
-        arguments is not null && arguments.TryGetValue("action", out JsonElement action) && action.ValueKind == JsonValueKind.String
-        && (tool.Name == McpTools.GodotEditor && PassengerTools.GodotEditorReads.Contains(action.GetString()!.Trim().ToLowerInvariant())
-            || tool.Name == McpTools.IdeAction && McpTools.Covered.ContainsKey(action.GetString()!));
+    /// godot_editor's reads (<see cref="PassengerTools.GodotEditorReads"/>), ide_action of an action a tool does, which it
+    /// refuses (<see cref="McpTools.Covered"/>), and csx_run in check or dry_run mode.</summary>
+    private static bool ChangesNothing(Tool tool, IDictionary<string, JsonElement>? arguments)
+    {
+        if (tool.Name == McpTools.CsxRun && arguments is not null
+            && arguments.TryGetValue("mode", out JsonElement mode) && mode.ValueKind == JsonValueKind.String)
+        {
+            string normalized = mode.GetString()!.Trim().ToLowerInvariant();
+            if (normalized is "check" or "dry_run")
+            {
+                return true;
+            }
+        }
+        if (tool.Name == McpTools.IdeExecuteCommand && InnerCommandId(arguments) is { } inner)
+        {
+            if (PassengerTools.FindTool(inner) is { } target)
+            {
+                return !Asks(target.ProtocolTool) || ChangesNothing(target.ProtocolTool, InnerArgs(arguments));
+            }
+            return McpTools.Covered.ContainsKey(inner);
+        }
+        return arguments is not null && arguments.TryGetValue("action", out JsonElement action) && action.ValueKind == JsonValueKind.String
+            && (tool.Name == McpTools.GodotEditor && PassengerTools.GodotEditorReads.Contains(action.GetString()!.Trim().ToLowerInvariant())
+                || tool.Name == McpTools.IdeAction && McpTools.Covered.ContainsKey(action.GetString()!));
+    }
+
+    private static bool AsksFor(Tool outer, IDictionary<string, JsonElement>? arguments, out Tool askTool, out IDictionary<string, JsonElement>? askArgs)
+    {
+        if (outer.Name == McpTools.IdeExecuteCommand && InnerCommandId(arguments) is { } inner && PassengerTools.FindTool(inner) is { } target)
+        {
+            askTool = target.ProtocolTool;
+            askArgs = InnerArgs(arguments);
+            return Asks(askTool);
+        }
+        askTool = outer;
+        askArgs = arguments;
+        return Asks(outer);
+    }
+
+    private static string? InnerCommandId(IDictionary<string, JsonElement>? arguments) =>
+        arguments is not null && arguments.TryGetValue("command_id", out JsonElement cmd) && cmd.ValueKind == JsonValueKind.String
+            ? cmd.GetString()?.Trim()
+            : null;
+
+    private static IDictionary<string, JsonElement>? InnerArgs(IDictionary<string, JsonElement>? arguments)
+    {
+        if (arguments is null || !arguments.TryGetValue("args", out JsonElement inner) || inner.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+        Dictionary<string, JsonElement> map = new(StringComparer.Ordinal);
+        foreach (JsonProperty prop in inner.EnumerateObject())
+        {
+            map[prop.Name] = prop.Value.Clone();
+        }
+        return map;
+    }
 
     /// <summary>What is wrong with a call's arguments by its tool's schema (a parameter it lacks, a required one missing, a
     /// value of another type), with every parameter it takes, else null: the SDK answers each with no word of which.</summary>

@@ -23,6 +23,21 @@ public static class AgentAsks
     /// <summary>Marks the rest of an async method's flow (a tool call's) as an attached agent's; its caller's is left as it was.</summary>
     public static void Call() => beside.Value = true;
 
+    /// <summary>Runs <paramref name="work"/> with the person's face invited (outside <see cref="Beside"/>), restoring the prior state.</summary>
+    public static void WithFace(Action work)
+    {
+        bool was = beside.Value;
+        beside.Value = false;
+        try
+        {
+            work();
+        }
+        finally
+        {
+            beside.Value = was;
+        }
+    }
+
     /// <summary>The process's checks of what an agent's action opens or focuses, wherever the IDE opens it: a focus move
     /// away from the person's keys is cancelled, a popup of Avalonia's (a menu, a flyout) closes as it opens, refused, and
     /// a modal dialog, which would hold the person's window until answered, is refused before it shows. Added once.</summary>

@@ -21,6 +21,7 @@ public static class McpTools
     public const string ContainerAction = "container_action";
     public const string ContainerExec = "container_exec";
     public const string Containers = "containers";
+    public const string CsxRun = "csx_run";
     public const string Database = "database";
     public const string DebugAttach = "debug_attach";
     public const string DebugContinue = "debug_continue";
@@ -44,6 +45,8 @@ public static class McpTools
     public const string HotReload = "hot_reload";
     public const string IdeAction = "ide_action";
     public const string IdeActions = "ide_actions";
+    public const string IdeExecuteCommand = "ide_execute_command";
+    public const string Land = "land";
     public const string LocalHistory = "local_history";
     public const string LocalHistoryLabel = "local_history_label";
     public const string LocalHistoryRevert = "local_history_revert";
@@ -79,6 +82,18 @@ public static class McpTools
     /// <summary>The tools that mean something only beside a person, on their window (<c>--mcp-attach</c>): asking them for
     /// every tool at once. An agent's own Passenger (<c>--mcp</c>), which asks nobody, lists the rest.</summary>
     public static IReadOnlySet<string> AttachedOnly { get; } = new HashSet<string>(StringComparer.Ordinal) { RequestFullAccess };
+
+    /// <summary>The compact CascadeIDE surface offered by default; every other tool remains reachable through
+    /// <see cref="IdeExecuteCommand"/> and <see cref="CsxRun"/>.</summary>
+    public static IReadOnlySet<string> LeanSurface { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Workspace,
+        Open,
+        Land,
+        IdeExecuteCommand,
+        CsxRun,
+        RequestFullAccess,
+    };
 
     /// <summary>The IDE's actions a tool does for an agent, each with that tool, so an agent has one way to do each thing:
     /// ide_action refuses them naming the tool, and ide_actions leaves them out. The tool takes a path, a name or a place
@@ -139,6 +154,7 @@ public static class McpTools
         [HotReload] = Refusals.Untrusted.English,
         [NugetInstall] = Refusals.Untrusted.English,
         [TerminalRun] = Refusals.Untrusted.English,
+        [CsxRun] = Refusals.Untrusted.English,
         [NugetSearch] = Refusals.UntrustedFeeds.English,
     };
 }

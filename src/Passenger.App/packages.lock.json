@@ -22,6 +22,19 @@
           "Tomlyn": "2.10.1"
         }
       },
+      "AIGuiders.Platform.Execution.CommandPlane": {
+        "type": "Direct",
+        "requested": "[0.32.4, )",
+        "resolved": "0.32.4",
+        "contentHash": "mn2I9wMfPL0rnr78klUODyTstATObdOgTdiomhJcLIWTvsNCBK4BhLWmS5hCHMf9KOwxscHI5hPJIIRD5GaTiA==",
+        "dependencies": {
+          "AIGuiders.Platform.Execution.CommandPlane.Catalog": "0.32.4",
+          "AIGuiders.Platform.Execution.Sources": "0.32.4",
+          "AIGuiders.Platform.IntermediateRepresentation.Invocation": "0.32.4",
+          "AIGuiders.Platform.Modeling.Notations.Argument": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
       "AIGuiders.Platform.Execution.Presentation.Binding": {
         "type": "Direct",
         "requested": "[0.32.4, )",
@@ -587,6 +600,20 @@
           "AIGuiders.Platform.Execution.Configurations.Workspace": "0.32.4"
         }
       },
+      "AIGuiders.Platform.Execution.CommandPlane.Catalog": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "iN8sqLpS83ILjWH/f6L60eMKi0kO2f442I7j83OysnXdHAM++MX1fBABE5TaWm/uYKH8JCeC1OP+cf36uxKEPw==",
+        "dependencies": {
+          "AIGuiders.Platform.Combinations": "0.32.4",
+          "AIGuiders.Platform.Combinations.Overlay": "0.32.4",
+          "AIGuiders.Platform.Execution.Sources": "0.32.4",
+          "AIGuiders.Platform.IntermediateRepresentation.Command": "0.32.4",
+          "AIGuiders.Platform.Modeling.Catalog": "0.2.0",
+          "AIGuiders.Platform.Modeling.CommandPlane": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
       "AIGuiders.Platform.Execution.Configurations.Project": {
         "type": "Transitive",
         "resolved": "0.32.4",
@@ -722,6 +749,16 @@
           "Tomlyn": "2.10.1"
         }
       },
+      "AIGuiders.Platform.IntermediateRepresentation.Command": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "2YRxTmu2ojCKmrQRJ3zZvx6bNdf3LMppmA4OkE1hDaMlUf80miuadsG9NB8gTnL15v7UUCQy25xMz1jaKN6Whw==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Gdl.Command": "0.2.0",
+          "AIGuiders.Platform.Modeling.Notations.Argument": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
       "AIGuiders.Platform.IntermediateRepresentation.Invocation": {
         "type": "Transitive",
         "resolved": "0.32.4",
@@ -740,11 +777,28 @@
           "FSharp.Core": "11.0.101"
         }
       },
+      "AIGuiders.Platform.Modeling.Catalog": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "bHJfiKAn/G6Nb+VgUnJjeQ3wbnnW+orgyLsCx4SCu1zvYTg+RD8B7mkaMiHRrDOCaQWgSlHduZSvKlrJlrQKjw==",
+        "dependencies": {
+          "FSharp.Core": "11.0.101"
+        }
+      },
       "AIGuiders.Platform.Modeling.Combinations": {
         "type": "Transitive",
         "resolved": "0.2.0",
         "contentHash": "i2TNJCc6otDqXuDe8aPllpk2xAMqGN10R2ek5omXoUPtiqbCn0cQKZ7NA4fnI6NwXmc6e75Yx8jJ3OoJQ7HISQ==",
         "dependencies": {
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.CommandPlane": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "vWFOJXTpOWOjGiJRFv4ml/3P46BEsBH9S6ijx8aJ0KEqEa1CdVwWezOMTKMQQmbuQYg+f/Fv6cWKlYh1q7EVsw==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.LanguageIntelligence.Relations": "0.2.0",
           "FSharp.Core": "11.0.101"
         }
       },
@@ -772,6 +826,14 @@
         "dependencies": {
           "AIGuiders.Platform.Modeling.LanguageIntelligence.Relations": "0.2.0",
           "AIGuiders.Platform.Modeling.Paths": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Gdl.Command": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "qCCw84GiXT1k9KgzosMevU63K10prlEFk6T7SSqypVHDYu5Q51k6IRQHrLJWcZ02ZAuP/QZRf1t0sLEAd+97YQ==",
+        "dependencies": {
           "FSharp.Core": "11.0.101"
         }
       },

@@ -172,6 +172,7 @@ public abstract class McpRig : IDisposable
         {
             start.Environment[McpHost.LanguageServerVariable] = "off";
         }
+        start.Environment[McpHost.SurfaceVariable] = "full";
         foreach ((string name, string? value) in environment ?? new())
         {
             if (value is null)
