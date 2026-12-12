@@ -84,19 +84,4 @@ internal sealed class CockpitHostWindow : IdeWindow
         closingQuietly = true;
         Close();
     }
-
-    private Screen? StoodOn(PixelRect kept)
-    {
-        Screen? on = null;
-        long most = 0;
-        foreach (Screen screen in Screens.All)
-        {
-            PixelRect shown = new PixelRect(kept.X, kept.Y, (int)(kept.Width * screen.Scaling), (int)(kept.Height * screen.Scaling)).Intersect(screen.WorkingArea);
-            if ((long)shown.Width * shown.Height > most)
-            {
-                (on, most) = (screen, (long)shown.Width * shown.Height);
-            }
-        }
-        return on;
-    }
 }

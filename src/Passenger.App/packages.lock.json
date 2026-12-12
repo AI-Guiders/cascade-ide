@@ -4,57 +4,57 @@
     "net11.0": {
       "AIGuiders.Platform.Execution.Presentation.Binding": {
         "type": "Direct",
-        "requested": "[0.32.3, )",
-        "resolved": "0.32.3",
-        "contentHash": "W4woplGpjQ2s+VSz+gKXr5q/aJwmXgyRntFpChGjYmaIpRHg8izzhp1if5adVNJNCuiiaqarsbOndvtq+hG04g==",
+        "requested": "[0.32.4, )",
+        "resolved": "0.32.4",
+        "contentHash": "RTGAS2fNiOjeMFODWmvaNhiBLkTEkBYjdWqg8qCkKvEJQLTr/VurF69LumDirPmXpTt8nIkAAMbAfC8Hnx35Rw==",
         "dependencies": {
-          "AIGuiders.Platform.Execution.Sources": "0.32.3",
-          "AIGuiders.Platform.Execution.Sources.File": "0.32.3",
-          "AIGuiders.Platform.Execution.Sources.Json": "0.32.3",
-          "AIGuiders.Platform.IntermediateRepresentation.Presentation": "0.32.3"
+          "AIGuiders.Platform.Execution.Sources": "0.32.4",
+          "AIGuiders.Platform.Execution.Sources.File": "0.32.4",
+          "AIGuiders.Platform.Execution.Sources.Json": "0.32.4",
+          "AIGuiders.Platform.IntermediateRepresentation.Presentation": "0.32.4"
         }
       },
       "AIGuiders.Platform.Execution.Sources": {
         "type": "Direct",
-        "requested": "[0.32.3, )",
-        "resolved": "0.32.3",
-        "contentHash": "+FJWo9D6qQQSsoM3d5QUz8jeSkxB597yQZtWl/JeoxT3Dt9ESiIxqSTkrz4UWTLrBepDtflu2zgBXhhIav+meA=="
+        "requested": "[0.32.4, )",
+        "resolved": "0.32.4",
+        "contentHash": "+XU5Z+YBhkqABjB6AK0I/MbhHkzvd0nePa4vHYwhEWdBqFFt8vVpEgX4qJib5xf6CMeSPbELbNjYw5C1oGjrqA=="
       },
       "AIGuiders.Platform.Execution.Sources.File": {
         "type": "Direct",
-        "requested": "[0.32.3, )",
-        "resolved": "0.32.3",
-        "contentHash": "1cpcjptNgeDm+SUch8LdwuaxI1tcJaI2Bpsezk7KlfSr/IQfcUlKX6cyd4P+ImW0dB1xl9BlWWnDepglpCFrcg==",
+        "requested": "[0.32.4, )",
+        "resolved": "0.32.4",
+        "contentHash": "VHnp7sE2WMHScl32d+VWtLUkr8JudnBXPZ6WhlbMiLTdIQr264Qk7cchRxoiYQJKvTbkREYYjxsUQqT4cIMmfA==",
         "dependencies": {
-          "AIGuiders.Platform.Execution.Sources": "0.32.3"
+          "AIGuiders.Platform.Execution.Sources": "0.32.4"
         }
       },
       "AIGuiders.Platform.Execution.Sources.Json": {
         "type": "Direct",
-        "requested": "[0.32.3, )",
-        "resolved": "0.32.3",
-        "contentHash": "UUdlPA0p3laZEgjTjxEdxizc+AhRigKKqnG487YtceittWyDIBFiEJlBWJvpe/EfUFhdr5xBbRINadzzfKn9Iw==",
+        "requested": "[0.32.4, )",
+        "resolved": "0.32.4",
+        "contentHash": "Ad+RKBjQ3fTapBFbJs1O6kQpQDe3YAfJqDj8KwVmpAjd3gCK2qN79o09kw+AN9tboaoK6jVLDNbgC9MrYk+Knw==",
         "dependencies": {
-          "AIGuiders.Platform.Execution.Sources": "0.32.3"
+          "AIGuiders.Platform.Execution.Sources": "0.32.4"
         }
       },
       "AIGuiders.Platform.IntermediateRepresentation.Presentation": {
         "type": "Direct",
-        "requested": "[0.32.3, )",
-        "resolved": "0.32.3",
-        "contentHash": "KPJVi9fJUoIouv2ikCkDdcY38EJc2jFj1CMmJRww/p3Fk3pHew6yMPK0tTTU5iuaSYfn2F0OSko4n+CDv1NyKg==",
+        "requested": "[0.32.4, )",
+        "resolved": "0.32.4",
+        "contentHash": "nRAfM8noPZmbjunVlGHq3ojxMtF3KjrK5T/ooHH5t9Y4tOgdHhAiuGUTAV8qXKsx02HB2UYtPSuBYIKuv1FiKQ==",
         "dependencies": {
-          "AIGuiders.Platform.Modeling.Gdl.Presentation": "0.1.0",
+          "AIGuiders.Platform.Modeling.Gdl.Presentation": "0.2.0",
           "FSharp.Core": "11.0.101"
         }
       },
       "AIGuiders.Platform.Notations.Presentation.Topology": {
         "type": "Direct",
-        "requested": "[0.32.3, )",
-        "resolved": "0.32.3",
-        "contentHash": "mcWdl/QrjqpsFhGlqJwx/U/9I02FHUIa+uFqtILXUJQAABkyxTiiYOxb2LQfwv02GeLM+pxF3CzxmTcRhzND5g==",
+        "requested": "[0.32.4, )",
+        "resolved": "0.32.4",
+        "contentHash": "40iDm61M0HB0t0312Z6ANjyk7QHEVkvbxhLysw805L3uEtYFQ+tD/tAkmt76ffh5s94ysUV+6O7TVTwd2LZYWw==",
         "dependencies": {
-          "AIGuiders.Platform.IntermediateRepresentation.Presentation": "0.32.3"
+          "AIGuiders.Platform.IntermediateRepresentation.Presentation": "0.32.4"
         }
       },
       "Avalonia": {
@@ -506,10 +506,10 @@
       },
       "AIGuiders.Platform.Modeling.Gdl.Presentation": {
         "type": "Transitive",
-        "resolved": "0.1.0",
-        "contentHash": "zR8dIcIJ2nmqCnsQHXVNsXNP3+f48dj9SxwXhRC3O0BGb1+yOCFBilxJTdkhM0dg59ZGJvF+of+wYZFblHTxZQ==",
+        "resolved": "0.2.0",
+        "contentHash": "UeqHEK3UIUKYMPjjmdEWko4QuryXouP/kpwWYH3iPuli4utlgLvCn1w8yu+d1x6bAGj11B9VGvYSZHk8W51oJw==",
         "dependencies": {
-          "FSharp.Core": "10.1.401"
+          "FSharp.Core": "11.0.101"
         }
       },
       "Apache.Arrow": {

@@ -73,21 +73,4 @@ internal sealed class FloatWindow : IdeWindow
         closingQuietly = true;
         Close();
     }
-
-    /// <summary>The screen a kept window stood on most, where it opens again; null when none of it stood on a screen
-    /// there is now.</summary>
-    private Screen? StoodOn(PixelRect kept)
-    {
-        Screen? on = null;
-        long most = 0;
-        foreach (Screen screen in Screens.All)
-        {
-            PixelRect shown = new PixelRect(kept.X, kept.Y, (int)(kept.Width * screen.Scaling), (int)(kept.Height * screen.Scaling)).Intersect(screen.WorkingArea);
-            if ((long)shown.Width * shown.Height > most)
-            {
-                (on, most) = (screen, (long)shown.Width * shown.Height);
-            }
-        }
-        return on;
-    }
 }

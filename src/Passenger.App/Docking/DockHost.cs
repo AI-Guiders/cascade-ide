@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Platform;
 using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
@@ -104,6 +105,7 @@ public sealed class DockHost : Grid
     private WorkspaceTopology topology = WorkspaceTopology.Compact;
     private PixelRect? pfdBounds;
     private PixelRect? mfdBounds;
+    private (WindowState State, PixelPoint Position, double Width, double Height)? compactHostBounds;
     private ToolWindow? activePfd;
     private ToolWindow? activeMfd;
 
@@ -379,6 +381,7 @@ public sealed class DockHost : Grid
             else
             {
                 CloseCockpits();
+                RestoreCompactHost();
             }
             Layout();
         }
@@ -407,11 +410,61 @@ public sealed class DockHost : Grid
         {
             return;
         }
-        CockpitPlacement placement = CockpitTopology.Resolve(host.Screens.All);
+        IReadOnlyList<Screen> screens = host.Screens.All;
+        Screen? currentScreen = IdeWindow.ScreenOf(host);
+        int? preferredForward = null;
+        if (currentScreen is not null)
+        {
+            for (int i = 0; i < screens.Count; i++)
+            {
+                if (ReferenceEquals(screens[i], currentScreen))
+                {
+                    preferredForward = i;
+                    break;
+                }
+            }
+        }
+        CockpitPlacement placement = CockpitTopology.Resolve(screens, preferredForwardScreenIndex: preferredForward);
+        PlaceForwardHost(placement.Forward);
         EnsureCockpit(AttentionDisplayRole.Pfd, pfdBounds, placement.Pfd);
         EnsureCockpit(AttentionDisplayRole.Mfd, mfdBounds, placement.Mfd);
         pfdSight.Forget();
         mfdSight.Forget();
+    }
+
+    private void PlaceForwardHost(CockpitFrame frame)
+    {
+        if (host is not IdeWindow ide)
+        {
+            return;
+        }
+        if (compactHostBounds is null)
+        {
+            double width = double.IsFinite(ide.Width) ? ide.Width : ide.Bounds.Width;
+            double height = double.IsFinite(ide.Height) ? ide.Height : ide.Bounds.Height;
+            compactHostBounds = (ide.WindowState, ide.Position, width, height);
+        }
+        ide.ShowsIn(WindowState.Normal);
+        ide.Position = frame.Position;
+        (ide.Width, ide.Height) = (frame.Size.Width, frame.Size.Height);
+        ide.FitWithin(frame.WorkingArea, frame.Scaling, keepPlace: true);
+    }
+
+    private void RestoreCompactHost()
+    {
+        if (host is not IdeWindow ide || compactHostBounds is not { } saved)
+        {
+            compactHostBounds = null;
+            return;
+        }
+        compactHostBounds = null;
+        ide.Position = saved.Position;
+        (ide.Width, ide.Height) = (saved.Width, saved.Height);
+        ide.FitToScreen(keepPlace: true);
+        if (saved.State is WindowState.Maximized or WindowState.FullScreen)
+        {
+            ide.ShowsIn(saved.State);
+        }
     }
 
     private void EnsureCockpit(

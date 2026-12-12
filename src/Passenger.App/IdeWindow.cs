@@ -1,11 +1,13 @@
+using AIGuiders.Platform.Execution.Presentation.Binding;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 using Passenger.Core;
+using PlatformWindowFit = AIGuiders.Platform.Execution.Presentation.Binding.WindowFit;
 
 namespace Passenger.App;
 
-/// <summary>Every window the IDE opens, fitted to the working area of a screen by one rule (<see cref="WindowFit"/>): no
+/// <summary>Every window the IDE opens, fitted to the working area of a screen by one rule (<see cref="PlatformWindowFit"/>): no
 /// larger than the area, down to its least size, and wholly on it. Its least is its content's at the display scale: the
 /// MinWidth and MinHeight it is given before it shows, or held at since (<see cref="HoldAtLeast"/>), are in its content's
 /// own units, as large as the scale draws them (<see cref="Rescaled"/>). One shown over an owner (a dialog, a diff, a
@@ -243,7 +245,7 @@ public abstract class IdeWindow : Window
         following = opened ? null : fitting;
         (PixelRect area, double scaling, PixelRect over, PixelPoint? at) = fitting;
         Size frame = Frame();
-        WindowFit.Fitted fit = WindowFit.Within(Box(area), scaling, (wanted.Width, wanted.Height), (MinWidth, MinHeight),
+        PlatformWindowFit.Fitted fit = PlatformWindowFit.Within(Box(area), scaling, (wanted.Width, wanted.Height), (MinWidth, MinHeight),
             (frame.Width, frame.Height), Box(over), at is { } place ? (place.X, place.Y) : null);
         Size size = new(fit.Width, fit.Height);
         if (size != wanted)
@@ -279,14 +281,30 @@ public abstract class IdeWindow : Window
         return new Size(Math.Max(0, reported.Width - ClientSize.Width), Math.Max(0, reported.Height - ClientSize.Height));
     }
 
-    private static Screen? ScreenOf(Window window) =>
+    /// <summary>The screen a kept rectangle stood on most, or null when disjoint from all current screens.</summary>
+    protected Screen? StoodOn(PixelRect kept)
+    {
+        IReadOnlyList<Screen> all = Screens.All;
+        int best = DisplayPlacementResolver.FindBestScreenIndexForDipRect(
+            kept.X, kept.Y, kept.Width, kept.Height, ToDisplayScreens(all));
+        return best >= 0 ? all[best] : null;
+    }
+
+    internal static IReadOnlyList<DisplayScreenInfo> ToDisplayScreens(IReadOnlyList<Screen> screens) =>
+        [.. screens.Select(s => new DisplayScreenInfo(
+            new PlatformWindowFit.Box(s.WorkingArea.X, s.WorkingArea.Y, s.WorkingArea.Width, s.WorkingArea.Height),
+            s.Scaling,
+            s.IsPrimary,
+            s.DisplayName))];
+
+    internal static Screen? ScreenOf(Window window) =>
         window.Screens.ScreenFromWindow(window) ?? window.Screens.ScreenFromPoint(window.Position) ?? window.Screens.Primary;
 
     /// <summary>A shown window's frame in its screen's pixels.</summary>
     private static PixelRect FrameOf(Window window) =>
         new(window.Position, PixelSize.FromSize(window.FrameSize ?? window.ClientSize, window.DesktopScaling));
 
-    private static WindowFit.Box Box(PixelRect rect) => new(rect.X, rect.Y, rect.Width, rect.Height);
+    private static PlatformWindowFit.Box Box(PixelRect rect) => new(rect.X, rect.Y, rect.Width, rect.Height);
 
     /// <summary>What a fit is made within: a working area at its scaling, what the window is centred over, and the
     /// place it keeps, if any.</summary>
