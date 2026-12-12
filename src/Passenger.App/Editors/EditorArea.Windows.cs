@@ -244,7 +244,7 @@ public sealed partial class EditorArea
             if (frame.Window is { } window)
             {
                 Words? file = frame.Current.Active is { } shown ? NameOf(shown) : null;
-                ShownWords.Set(window.Window, Window.TitleProperty, file is null ? Words.Verbatim(folderName ?? "Passenger")
+                ShownWords.Set(window.Window, Window.TitleProperty, file is null ? Words.Verbatim(folderName ?? Product.BrandName)
                     : folderName is null ? file : EditorWords.WindowTitle(Words.Verbatim(folderName), file));
             }
         }

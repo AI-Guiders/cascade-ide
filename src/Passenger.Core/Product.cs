@@ -9,6 +9,12 @@ namespace Passenger.Core;
 /// compares its tag with <see cref="Version"/>. Its licence and notices are files beside it.</summary>
 public static class Product
 {
+    /// <summary>The visible product name shown in window titles, Welcome and About.</summary>
+    public const string BrandName = "CascadeIDE";
+
+    /// <summary>The upstream chassis name shown in About attribution.</summary>
+    public const string PoweredByName = "Passenger";
+
     private static readonly string Informational =
         typeof(Product).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
 

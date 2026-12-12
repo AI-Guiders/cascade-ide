@@ -46,7 +46,7 @@ public sealed partial class EditorArea : UserControl
         emptyTitle = new TextBlock
         {
             Classes = { StyleClasses.HeroTitle },
-            [ShownWords.TextProperty] = Words.Verbatim("Passenger"),
+            [ShownWords.TextProperty] = Words.Verbatim(Product.BrandName),
             HorizontalAlignment = HorizontalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(Gaps.Group, 0),

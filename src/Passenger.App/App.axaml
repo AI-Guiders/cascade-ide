@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="using:Passenger.App"
              x:Class="Passenger.App.App"
-             Name="Passenger"
+             Name="CascadeIDE"
              RequestedThemeVariant="Dark">
     <Application.Resources>
         <ResourceDictionary>

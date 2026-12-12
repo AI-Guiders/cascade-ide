@@ -40,8 +40,12 @@ public sealed partial class AboutTests : IDisposable
             AboutDialog about = OpenAbout(window);
             string shown = Shown(about);
             string version = VersionRegex().Match(File.ReadAllText(Path.Combine(Repository, "Directory.Build.props"))).Groups[1].Value;
-            Assert.True(shown.Contains($"Passenger {version}", StringComparison.Ordinal),
+            Assert.True(shown.Contains($"{Product.BrandName} {version}", StringComparison.Ordinal),
                 $"About does not name the version Directory.Build.props gives the build, {version}: it shows\n{shown}");
+            Assert.True(shown.Contains($"Powered by {Product.PoweredByName}", StringComparison.Ordinal),
+                $"About does not name {Product.PoweredByName} attribution: it shows\n{shown}");
+            Assert.True(shown.Contains("Copyright © 2026 AI-Guiders", StringComparison.Ordinal),
+                $"About does not show AI-Guiders copyright: it shows\n{shown}");
             string head = TestGit.Run(Repository, "rev-parse", "HEAD").Trim();
             Assert.True(shown.Contains($"Commit {head[..12]}", StringComparison.Ordinal),
                 $"About does not name the commit the IDE was built from, {head[..12]}: it shows\n{shown}");
@@ -133,7 +137,7 @@ public sealed partial class AboutTests : IDisposable
         {
             Assert.DoesNotContain(help.Items.OfType<NativeMenuItem>(), i => i.Header == "About");
             NativeMenuItem first = MainWindow.ApplicationMenu!.Items.OfType<NativeMenuItem>().First();
-            Assert.Equal("About Passenger", first.Header);
+            Assert.Equal("About CascadeIDE", first.Header);
             first.Command!.Execute(null);
         }
         else

@@ -248,8 +248,8 @@
         <note>The title of the action app.about, in the Help menu where it is no application menu's.</note>
       </trans-unit>
       <trans-unit id="AboutPassenger">
-        <source>About Passenger</source>
-        <target state="translated" state-qualifier="leveraged-mt">关于 Passenger</target>
+        <source>About CascadeIDE</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">关于 Passenger</target>
         <note>The title of the action app.about in macOS's application menu.</note>
       </trans-unit>
       <trans-unit id="CheckForUpdates">

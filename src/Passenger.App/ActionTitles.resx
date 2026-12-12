@@ -209,7 +209,7 @@
     <comment>The title of the action app.about, in the Help menu where it is no application menu's.</comment>
   </data>
   <data name="AboutPassenger" xml:space="preserve">
-    <value>About Passenger</value>
+    <value>About CascadeIDE</value>
     <comment>The title of the action app.about in macOS's application menu.</comment>
   </data>
   <data name="CheckForUpdates" xml:space="preserve">

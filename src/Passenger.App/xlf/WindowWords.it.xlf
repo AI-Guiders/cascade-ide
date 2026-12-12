@@ -694,9 +694,9 @@ Arresta li rimuove {leaving, select, quit {all’uscita da Passenger} window {al
         <note>The project a problem is of, as Read as Text reads it.</note>
       </trans-unit>
       <trans-unit id="AboutVersion">
-        <source>Passenger {version}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger {version}</target>
-        <note>About's first line: Passenger's version.</note>
+        <source>CascadeIDE {version}</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Passenger {version}</target>
+        <note>About's first line: CascadeIDE's version.</note>
       </trans-unit>
       <trans-unit id="AboutCommit">
         <source>Commit {hash}</source>

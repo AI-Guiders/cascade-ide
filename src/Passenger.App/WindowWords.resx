@@ -561,8 +561,8 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <comment>The project a problem is of, as Read as Text reads it.</comment>
   </data>
   <data name="AboutVersion" xml:space="preserve">
-    <value>Passenger {version}</value>
-    <comment>About's first line: Passenger's version.</comment>
+    <value>CascadeIDE {version}</value>
+    <comment>About's first line: CascadeIDE's version.</comment>
   </data>
   <data name="AboutCommit" xml:space="preserve">
     <value>Commit {hash}</value>

@@ -3,8 +3,8 @@
   <file datatype="xml" source-language="en" target-language="pa" original="../WelcomeWords.resx">
     <body>
       <trans-unit id="WelcomeTitle">
-        <source>Welcome to Passenger</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ</target>
+        <source>Welcome to CascadeIDE</source>
+        <target state="needs-review-translation" state-qualifier="leveraged-mt">Passenger ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ</target>
         <note>The Welcome page's and the first start's title.</note>
       </trans-unit>
       <trans-unit id="Subtitle">

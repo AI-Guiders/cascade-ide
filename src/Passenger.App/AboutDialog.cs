@@ -39,7 +39,8 @@ public sealed class AboutDialog : IdeWindow
                 new TextBlock { Classes = { StyleClasses.HeroTitle }, [ShownWords.TextProperty] = WindowWords.AboutVersion(Product.Version), Margin = new Thickness(0, 0, 0, Gaps.Small) },
                 new TextBlock { [ShownWords.TextProperty] = commit },
                 new TextBlock { [ShownWords.TextProperty] = WindowWords.AboutRuntime(Product.Runtime) },
-                Sentence(WindowWords.PoweredBy, Link(WindowWords.OpenSourceSoftware, Product.Notices), new Thickness(0, Gaps.Wide, 0, 0)),
+                new TextBlock { [ShownWords.TextProperty] = WindowWords.PoweredBy(Words.Verbatim(Product.PoweredByName)), Margin = new Thickness(0, Gaps.Wide, 0, 0) },
+                Sentence(WindowWords.PoweredBy, Link(WindowWords.OpenSourceSoftware, Product.Notices), default),
                 Sentence(WindowWords.LicensedUnder, Link(Words.Verbatim(LicenseLink), Product.License), default),
             },
         };

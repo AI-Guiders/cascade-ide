@@ -2192,7 +2192,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// language.</summary>
     private static readonly string[] ShownAsWritten =
     [
-        "Passenger", "Claude Code", "Codex", "Claude Desktop", "GitHub Copilot", "Antigravity", "Grok Build", "OpenCode", "Pi", "T3 Code", "Compose", "Inter",
+        Passenger.Core.Product.BrandName, "AI-Guiders", "Passenger", "Claude Code", "Codex", "Claude Desktop", "GitHub Copilot", "Antigravity", "Grok Build", "OpenCode", "Pi", "T3 Code", "Compose", "Inter",
         "JetBrains Mono", "Debug", "Release", "Any CPU", "MIT License", "Copyright", "English",
     ];
 
