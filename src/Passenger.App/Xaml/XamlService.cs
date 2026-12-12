@@ -83,11 +83,11 @@ public sealed class XamlService : IDisposable
     /// once it waits.</summary>
     private (Task Until, TaskCompletionSource Holding)? textHeld;
 
+    /// <summary>What the next project's load waits for before it begins (<see cref="HoldNextLoad"/>); null when nothing.</summary>
+    private Task? loadHeld;
+
     /// <summary>A project's types or XAML files were read again; raised on the UI thread.</summary>
     public event EventHandler<XamlProject>? ProjectChanged;
-
-    /// <summary>Something to say in the status bar (a project's XAML still loading).</summary>
-    public event EventHandler<Words>? Message;
 
     /// <summary>Where a library's own files come from (a theme's XAML for go to declaration): its Source Link, through the
     /// symbol servers the window's settings allow, as its session sets it; asking none until set.</summary>
@@ -515,7 +515,9 @@ public sealed class XamlService : IDisposable
         }
         ProjectsRead++;
         Dictionary<string, TextSnapshot> texts = OpenTexts();
-        Task<XamlProjectBuilder?> builder = BuilderAsync(project, Evaluations);
+        Task? held = loadHeld;
+        loadHeld = null;
+        Task<XamlProjectBuilder?> builder = BuilderAsync(project, Evaluations, held);
         loading = new XamlLoading(project, builder, LoadAsync(builder, texts));
         projects[project] = loading;
         IdeErrors.Observe(AnnounceAsync(loading));
@@ -525,8 +527,12 @@ public sealed class XamlService : IDisposable
     /// <summary>A project's builder, made on the thread pool once the window has laid out and drawn what it had to (the
     /// file whose opening asked for it): the read that follows keeps every processor and the collector busy for a while,
     /// which that first frame would otherwise wait behind. None for a session ended meanwhile.</summary>
-    private async Task<XamlProjectBuilder?> BuilderAsync(string project, Func<string, ProjectEvaluation?>? evaluations)
+    private async Task<XamlProjectBuilder?> BuilderAsync(string project, Func<string, ProjectEvaluation?>? evaluations, Task? until = null)
     {
+        if (until is not null)
+        {
+            await until;
+        }
         using IDisposable held = BackgroundWork.Scope();
         await Dispatcher.Yield(DispatcherPriority.Background);
         return disposed ? null : await BackgroundWork.Run(async () => XamlProjectBuilder.For(project, await DotnetAsync(project), CSharpParsing.Default, IdeErrors.Report, evaluations));
@@ -660,6 +666,14 @@ public sealed class XamlService : IDisposable
         TaskCompletionSource holding = new(TaskCreationOptions.RunContinuationsAsynchronously);
         textHeld = (until, holding);
         return holding.Task;
+    }
+
+    /// <summary>Holds the next project's load from its beginning until <paramref name="until"/> ends, for a test to ask of a
+    /// project whose XAML is still read.</summary>
+    public void HoldNextLoad(Task until)
+    {
+        UiThread.Check();
+        loadHeld = until;
     }
 
     /// <summary>Done once the C# typed in and changed on disk that the projects have yet to read is theirs, so a XAML file read
@@ -822,10 +836,11 @@ public sealed class XamlService : IDisposable
     /// <summary>Where the XAML of the projects given uses a symbol of their C# (<see cref="CodeSymbol"/>): each project's
     /// XAML read first where no open file has had it read and its folders hold XAML, and the C# typed in that it has yet to
     /// read taken in. By file, its text as the editor has it, else as on disk, with the ranges of the uses in it, read off
-    /// the UI thread.</summary>
-    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)>> UsesAsync(IEnumerable<string> projectFiles, CodeSymbol symbol)
+    /// the UI thread; <paramref name="reading"/> told as a project's XAML is read, by work a person waits on.</summary>
+    public async Task<IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextRange> Uses)>> UsesAsync(IEnumerable<string> projectFiles, CodeSymbol symbol,
+        Action<Words>? reading = null)
     {
-        IReadOnlyList<XamlProject> read = await ReadAsync(projectFiles, symbol);
+        IReadOnlyList<XamlProject> read = await ReadAsync(projectFiles, symbol, reading);
         Func<string, TextSnapshot?> open = OpenSnapshots();
         return read.Count == 0 ? [] : await BackgroundWork.Run(() => Uses(read, symbol, open).Where(f => f.Uses.Count > 0).Select(f => (f.Path, f.Text, f.Uses)).ToList());
     }
@@ -833,11 +848,11 @@ public sealed class XamlService : IDisposable
     /// <summary>The edits the XAML of the projects given takes as a symbol of their C# is renamed to <paramref name="name"/>
     /// (<see cref="XamlRefactorings.CodeRename"/>), its uses found as <see cref="UsesAsync"/> finds them, each open file's
     /// in the text <paramref name="texts"/> gives (a rename's request's), else as on disk: by file, with the text the edits
-    /// are in; or why the rename cannot follow them.</summary>
+    /// are in; or why the rename cannot follow them. <paramref name="reading"/> told as <see cref="UsesAsync"/> tells it.</summary>
     public async Task<(IReadOnlyList<(string Path, TextSnapshot Text, IReadOnlyList<TextEdit> Edits)> Files, Words? Problem)> RenamesAsync(
-        IEnumerable<string> projectFiles, CodeSymbol symbol, string name, Func<string, TextSnapshot?> texts)
+        IEnumerable<string> projectFiles, CodeSymbol symbol, string name, Func<string, TextSnapshot?> texts, Action<Words>? reading = null)
     {
-        IReadOnlyList<XamlProject> read = await ReadAsync(projectFiles, symbol);
+        IReadOnlyList<XamlProject> read = await ReadAsync(projectFiles, symbol, reading);
         if (read.Count == 0)
         {
             return ([], null);
@@ -867,8 +882,9 @@ public sealed class XamlService : IDisposable
     /// <summary>The projects given whose XAML has been read, each read first where no open file has had it read and its
     /// folders hold XAML (that may use <paramref name="naming"/>, where given, as no other can:
     /// reading a project's XAML reads every C# file of it), with the C# typed in that they have yet to read taken in, and
-    /// what the server's generators add as last asked; none once the service has ended.</summary>
-    private async Task<IReadOnlyList<XamlProject>> ReadAsync(IEnumerable<string> projectFiles, CodeSymbol? naming = null)
+    /// what the server's generators add as last asked; none once the service has ended. Its reading of a project's XAML is
+    /// told to <paramref name="reading"/> alone, for work a person waits on: work nobody asked for says nothing.</summary>
+    private async Task<IReadOnlyList<XamlProject>> ReadAsync(IEnumerable<string> projectFiles, CodeSymbol? naming = null, Action<Words>? reading = null)
     {
         UiThread.Check();
         if (disposed)
@@ -912,7 +928,7 @@ public sealed class XamlService : IDisposable
             }
             if (!loading.Loaded.IsCompleted)
             {
-                Say(XamlWords.ReadingTypes(Words.Verbatim(Path.GetFileNameWithoutExtension(loading.ProjectPath))));
+                reading?.Invoke(XamlWords.ReadingTypes(Words.Verbatim(Path.GetFileNameWithoutExtension(loading.ProjectPath))));
             }
             if (await loading.Loaded is not null)
             {
@@ -1147,9 +1163,6 @@ public sealed class XamlService : IDisposable
         }
         return null;
     }
-
-    /// <summary>Says something in the status bar.</summary>
-    internal void Say(Words message) => Message?.Invoke(this, message);
 
     /// <summary>Lets go of the open files and every project read, as the folder's session ends.</summary>
     public void Dispose()

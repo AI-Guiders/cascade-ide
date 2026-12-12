@@ -10,7 +10,7 @@ in English and ten more languages ([your language](#in-your-language)).
 <p align="center">
   <a href="https://passenger-ide.net">Website</a> •
   <a href="https://passenger-ide.net/#download">Download</a> •
-  <a href="docs/release-notes/0.5.3.md">What's new in 0.5.3</a> •
+  <a href="docs/release-notes/0.5.4.md">What's new in 0.5.4</a> •
   <a href="#what-it-does">What it does</a> •
   <a href="#installing">Installing</a> •
   <a href="#your-coding-agent-using-the-ide-as-you-do">Your coding agent</a> •
@@ -71,8 +71,8 @@ showing the value the method returned. Live metrics, the Requests window and an 
 program from its start, where an older one is first left a few seconds, and a memory snapshot reads its heap. Under Hot
 Reload a debugged web app's open pages follow your edits through the .NET 11 SDK's browser refresh, the Migrations
 window runs EF Core 11's `dotnet ef` with the defaults `.config/dotnet-ef.json` names, and a project built for .NET 10
-and .NET 11 runs its tests under each. Open a .NET 11 project without its SDK and Passenger offers to install it into
-your own folder.
+and .NET 11 runs its tests under each. Open a .NET 11 project without its SDK and Passenger names the one it needs, then
+takes it up as soon as you install it.
 
 ### Debugging
 
@@ -239,7 +239,7 @@ error and warning at once.
 While the game runs, the Live Visual Tree shows its scene tree and values, tuned while it plays and kept into the scene,
 a node picked by clicking in the game; its members' values show after their lines, and its errors stay pinned to them
 after the run. A profile holds GDScript's functions and Godot's frame times beside the C# in one call tree. GdUnit4, GUT
-and GoDotTest tests run and debug in the Unit Tests window, GdUnit4's engine tests on Godot 4.7 for now. Passenger's addon for Godot's editor debugs in Passenger the
+and GoDotTest tests run and debug in the Unit Tests window. Passenger's addon for Godot's editor debugs in Passenger the
 game Godot's own Play starts, and Passenger becomes Godot's script editor in one step. The website's
 [Godot page](https://passenger-ide.net/godot) has the rest.
 
@@ -337,13 +337,13 @@ A copy the installer, the disk image or `install.sh` put in place updates itself
 needs:
 
 - **a .NET SDK** for the projects you open (.NET 8 or later), which it builds and runs them with. Without one,
-  Passenger says what is missing and installs one in a step, once you agree; its own language server, project host and
-  debugger run on the .NET it carries, whatever the machine has;
+  Passenger names the one that is missing; its own language server, project host and debugger run on the .NET it
+  carries, whatever the machine has;
 - **Git**, for version control;
 - **Node.js**, or **Bun** for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON,
   Dockerfiles and YAML; C#, XAML, GDScript and shaders do without them;
 - for Godot games, **Godot 4** (its .NET build for C#), found from `GODOT`, the PATH or your applications, or named in
-  Settings | Languages and Frameworks | Godot; Passenger is tested on Godot 4.7 and 4.8's betas;
+  Settings | Languages and Frameworks | Godot; Passenger is tested on Godot 4.7 and 4.8;
 - for Blazor's WebAssembly debugging, **Chrome, Edge or another Chromium browser**;
 - for containers, **a container engine running Linux containers** (Docker Desktop, Colima, OrbStack, Rancher Desktop,
   Podman or a remote engine).
@@ -419,7 +419,7 @@ files under the agent's IDE.
 ## Building
 
 Building needs the .NET 11 SDK (11.0.101 or a later 11.0 SDK, as [`global.json`](global.json) asks) and
-[just](https://github.com/casey/just). The tests need more:
+`just`, the command runner. The tests need more:
 
 - **the .NET 10 SDK** beside it, since the programs the debugger's tests debug ([`tests/Debuggees`](tests/Debuggees))
   and most projects the tests write run on .NET 10;

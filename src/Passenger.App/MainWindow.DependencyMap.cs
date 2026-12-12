@@ -27,7 +27,8 @@ public partial class MainWindow
             dependencyMap = new DependencyMapView();
             dependencyMap.GoToRequested += (_, node) => GoToMapNode(node);
             dependencyMap.Failed += (_, why) => Refuse(why);
-            dependencyMap.ActionRequested += (_, action) => Request(action);
+            dependencyMap.ActionRequested += (_, action) => Request(action, MapContext());
+            dependencyMap.ActionItem = id => RowMenuItem(id, MapContext);
             dependencyMap.DiagramChangeRequested += (_, change) =>
             {
                 if (dependencyMap.Diagram is { } diagram)
@@ -52,12 +53,12 @@ public partial class MainWindow
         };
         actions!.Add(new IdeAction(AppActions.ShowDependencyMap, ActionTitles.ShowDependencyMap, ActionGroups.Ide, context => IdeErrors.Observe(ShowDependencyMapAsync(context)))
         {
-            WhyNot = _ => session.CSharp is null ? Refusals.CSharpNotRunningSentence : null,
+            WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : null,
             Menus = [new MenuPlace("Navigate", 2, 11)],
         });
         actions!.Add(new IdeAction(AppActions.DependencyMapReadAgain, ActionTitles.DependencyMapReadAgain, ActionGroups.Ide, _ => IdeErrors.Observe(dependencyMap!.RefreshAsync()))
         {
-            WhyNot = _ => session.CSharp is null ? Refusals.CSharpNotRunningSentence : dependencyMap is not { HasRead: true } ? Refusals.NoDependencyMapRead : null,
+            WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : dependencyMap is not { HasRead: true } ? Refusals.NoDependencyMapRead : null,
         });
         AddClassDiagram();
     }
@@ -69,7 +70,7 @@ public partial class MainWindow
     {
         if (session.CSharp is not { } csharp)
         {
-            return Said(Refusals.CSharpNotRunningSentence);
+            return Said(session.WhyNoCSharp);
         }
         ProjectSession current = session;
         // Taken before the map shows, as it may show among the editors.
@@ -137,7 +138,7 @@ public partial class MainWindow
     {
         if (session.CSharp is not { IsReady: true } csharp)
         {
-            throw new RefusedException(session.CSharp?.Unready(DependencyMap.MapWords.TheDependencyMap) ?? Refusals.CSharpNotRunningSentence);
+            throw new RefusedException(session.WhyCSharpCannot(DependencyMap.MapWords.TheDependencyMap));
         }
         return await csharp.DependenciesAsync(of);
     }
@@ -216,6 +217,10 @@ public partial class MainWindow
         return assist.LetUseFixes(rules, [.. project.LayersBroken.Where(b => b.Mark.Range.Start <= text.Length && text.GetLineFromOffset(b.Mark.Range.Start) == line)
             .Select(b => (b.Mark.Range, b.From, b.To))]);
     }
+
+    /// <summary>Where the Dependency Map's bars and row menus run their actions: on its chosen node, as with the keys in the
+    /// window.</summary>
+    private ActionContext MapContext() => ToolContext(ToolWindowIds.DependencyMap, dependencyMap);
 
     /// <summary>Goes to where a node of the map is written: a project's file, else the declaration's name.</summary>
     private void GoToMapNode(MapNode node)

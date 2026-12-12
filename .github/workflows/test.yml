@@ -113,6 +113,30 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The versions of the programs the tests run, from tools/supported-versions.json, where each is written once: the
+      # Vim, the Godot release with this system's download's SHA-512, the Android platform and the container tests' images
+      # (with a digest of their names, which keys their cache) the steps below set up.
+      - name: The supported versions
+        id: supported
+        run: |
+          python=python3
+          [ "$RUNNER_OS" != Windows ] || python=python
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Linux-*) system=linux-x64 ;;
+            Windows-*) system=win-x64 ;;
+            macOS-X64) system=osx-x64 ;;
+            *) system=osx-arm64 ;;
+          esac
+          "$python" -I -c 'import hashlib, json, sys
+          read = json.load(open(sys.argv[1], encoding="utf-8"))
+          images = " ".join(image for name, image in read["images"]["containers"].items() if not name.startswith("$"))
+          print("container-images=" + images)
+          print("container-images-digest=" + hashlib.sha256(images.encode("utf-8")).hexdigest()[:16])
+          print("vim=" + read["vim"]["tested"])
+          print("godot=" + read["godot"]["ci"]["release"])
+          print("godot-sha512=" + read["godot"]["ci"]["sha512"][sys.argv[2]])
+          print("android=" + read["android"]["platform"])' tools/supported-versions.json "$system" | tee -a "$GITHUB_OUTPUT"
+
       # A 32-bit .NET of global.json's SDK, whose Desktop Runtime the designer of a form built for x86 runs on
       # (WinFormsDesignerTests): beside the runner's own, before it is set up, so the runner's stays the one on the PATH.
       # A failure here only has that step skip, saying why.
@@ -183,7 +207,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: artifacts/vim
-          key: vim-${{ hashFiles('tools/vim.sh') }}-${{ matrix.os }}-${{ runner.arch }}
+          key: vim-${{ steps.supported.outputs.vim }}-${{ hashFiles('tools/vim.sh') }}-${{ matrix.os }}-${{ runner.arch }}
 
       - name: Build the tests' Vim
         if: runner.os == 'Linux' && steps.vim.outputs.cache-hit != 'true'
@@ -249,14 +273,15 @@ jobs:
             tools/debug-relay.sh apple
           fi
 
-      # An emulator of Android 37 on Linux, KVM being the runner's own, started to boot while the solution builds, which
-      # the Android tests run on (ANDROID_SERIAL); its AVD where ANDROID_AVD_HOME names, which avdmanager, the emulator
-      # and the tests all read, as on the runner avdmanager otherwise writes where the emulator never looks.
+      # An emulator of the Android platform tools/supported-versions.json names, on Linux, KVM being the runner's own,
+      # started to boot while the solution builds, which the Android tests run on (ANDROID_SERIAL); its AVD where
+      # ANDROID_AVD_HOME names, which avdmanager, the emulator and the tests all read, as on the runner avdmanager
+      # otherwise writes where the emulator never looks.
       - name: An Android emulator
         if: env.MOBILE == 'true' && runner.os == 'Linux'
         continue-on-error: true
         env:
-          IMAGE: system-images;android-37.0;default;x86_64
+          IMAGE: system-images;android-${{ steps.supported.outputs.android }};default;x86_64
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
@@ -312,15 +337,15 @@ jobs:
           fi
           dotnet build-server shutdown || echo "Not every build server the build left could be ended"
 
-      # Only Linux's runner runs Linux containers. The images the container tests run on (ContainerImages.txt; Docker
-      # Hub limits pulls) come from a cache, pulled only when it lacks them, so no test pulls one.
+      # Only Linux's runner runs Linux containers. The images the container tests run on (tools/supported-versions.json;
+      # Docker Hub limits pulls) come from a cache, pulled only when it lacks them, so no test pulls one.
       - name: Restore cached container images
         id: images
         if: runner.os == 'Linux'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/container-images.tar
-          key: container-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tests/Passenger.Tests/ContainerImages.txt') }}
+          key: container-images-${{ runner.os }}-${{ runner.arch }}-${{ steps.supported.outputs.container-images-digest }}
 
       # A pull that fails is a warning, not the shard's failure: the container tests skip, saying which image is missing.
       - name: The container images the tests run on
@@ -328,12 +353,13 @@ jobs:
         if: runner.os == 'Linux'
         env:
           IMAGES: ${{ runner.temp }}/container-images.tar
+          LISTED: ${{ steps.supported.outputs.container-images }}
         run: |
           if [ -f "$IMAGES" ] && ! docker load -q -i "$IMAGES"; then
             echo "::warning title=Container images::The cached images did not load, so they are pulled"
             rm -f "$IMAGES"
           fi
-          images=$(grep -v '^[[:space:]]*$' tests/Passenger.Tests/ContainerImages.txt)
+          images=$LISTED
           missing=
           for image in $images; do
             docker image inspect "$image" > /dev/null 2>&1 && continue
@@ -440,16 +466,17 @@ jobs:
           echo "shard=$number" >> "$GITHUB_OUTPUT"
           echo "label=Report, $NAME, shard $number of $REPORT_SHARDS, after the gate's shard $SHARD" >> "$GITHUB_OUTPUT"
 
-      # Godot 4's .NET build at the version the Godot tests are written for, which the report lane's tests are given as
-      # GODOT (the gate's are not): fetched from Godot's release, its SHA-512 checked against what Godot publishes for it,
-      # and kept in the cache for the next run. A failure here only has the Godot tests skip, saying why.
+      # Godot 4's .NET build at the release tools/supported-versions.json names for CI, which the report lane's tests are
+      # given as GODOT (the gate's are not): fetched from Godot's release, its SHA-512 checked against the file's, which
+      # Godot publishes for it, and kept in the cache for the next run. A failure here only has the Godot tests skip,
+      # saying why.
       - name: Restore cached Godot
         id: godot-cache
         if: inputs.report
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/godot.zip
-          key: godot-4.7.2-${{ runner.os }}
+          key: godot-${{ steps.supported.outputs.godot }}-${{ runner.os }}-${{ runner.arch }}
 
       - name: Godot
         id: godot
@@ -458,6 +485,8 @@ jobs:
         env:
           ZIP: ${{ runner.temp }}/godot.zip
           FOLDER: ${{ runner.temp }}/godot
+          RELEASE: ${{ steps.supported.outputs.godot }}
+          SUM: ${{ steps.supported.outputs.godot-sha512 }}
         run: |
           python=python3
           if [ "$RUNNER_OS" = Windows ]; then
@@ -465,15 +494,17 @@ jobs:
             python=python ZIP=$(cygpath -m "$ZIP") FOLDER=$(cygpath -m "$FOLDER")
           fi
           case "$RUNNER_OS" in
-            Linux) file=Godot_v4.7.2-stable_mono_linux_x86_64.zip program='*/Godot_v*_mono_linux.x86_64'
-              sum=1855960b27ee3ef5e66e5e228cced69d55637b24334a7411162687dcd077d8f9f645348cdb8eae984bec8135d49ed855a1e3a16476786b8bce60774fd8402d13 ;;
-            Windows) file=Godot_v4.7.2-stable_mono_win64.zip program='*/Godot_v*_mono_win64.exe'
-              sum=79229fd112b0c9cbeab82363a4ef7be18ea70f1caf86bf912789335b136fbe7e01db0053a33461438c5da1c680c17bbb10040bd09bedc51221cd4423d0367757 ;;
-            macOS) file=Godot_v4.7.2-stable_mono_macos.universal.zip program='*.app'
-              sum=0862c53d7158c7a67f745e2e46f90b68cf5343cbe8b95d6d4333c469e42ca104af9c121d1746a50e5d221a99d09d82ef7016495f8e0d09255842884ed0502795 ;;
+            Linux) file=Godot_v${RELEASE}_mono_linux_x86_64.zip program='*/Godot_v*_mono_linux.x86_64' ;;
+            Windows) file=Godot_v${RELEASE}_mono_win64.zip program='*/Godot_v*_mono_win64.exe' ;;
+            macOS) if [ "$RUNNER_ARCH" = X64 ]; then
+                file=Godot_v${RELEASE}_mono_macos.x86_64.zip
+              else
+                file=Godot_v${RELEASE}_mono_macos.arm64.zip
+              fi
+              program='*.app' ;;
           esac
-          [ -f "$ZIP" ] || curl -fsSL --retry 3 -o "$ZIP" "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$file"
-          "$python" -I -c 'import hashlib, sys; seen = hashlib.sha512(open(sys.argv[1], "rb").read()).hexdigest(); sys.exit(None if seen == sys.argv[2] else f"{sys.argv[3]} has the SHA-512 {seen}, not the release one")' "$ZIP" "$sum" "$file"
+          [ -f "$ZIP" ] || curl -fsSL --retry 3 -o "$ZIP" "https://github.com/godotengine/godot/releases/download/$RELEASE/$file"
+          "$python" -I -c 'import hashlib, sys; seen = hashlib.sha512(open(sys.argv[1], "rb").read()).hexdigest(); sys.exit(None if seen == sys.argv[2] else f"{sys.argv[3]} has the SHA-512 {seen}, not the release one")' "$ZIP" "$SUM" "$file"
           echo "saved=true" >> "$GITHUB_OUTPUT"
           # ditto keeps the app bundle as signed; Python reads a zip the same on Linux and Windows.
           if [ "$RUNNER_OS" = macOS ]; then

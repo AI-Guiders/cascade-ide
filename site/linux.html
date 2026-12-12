@@ -128,6 +128,8 @@
 
 
 
+
+
 <main class="wrap page" id="main">
     <h1>Passenger on Linux</h1>
     <p>Passenger's Linux builds come from the same code as its Windows and macOS ones, and each CI run tests them
@@ -138,17 +140,20 @@
     <h2>1. What it needs</h2>
     <p>A 64-bit Intel or Arm machine with a desktop, and:</p>
     <ul>
-        <li><strong>A .NET SDK for the projects you open, .NET 8 or later</strong>, from <a href="https://learn.microsoft.com/dotnet/core/install/linux">Microsoft's
-            Linux packages or install script</a>, with <code>dotnet</code> on your PATH (or <code>DOTNET_ROOT</code> naming its
-            folder). Passenger builds and runs your projects with it, and without one says what is missing and installs one
-            in a step once you agree. Its own language server, project host and debugger run on the .NET it carries.</li>
+        <li><strong>A .NET SDK for the projects you open, .NET 8 or later</strong>, from Microsoft's
+            Linux packages or install script, with <code>dotnet</code> on your PATH (or <code>DOTNET_ROOT</code> naming its
+            folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its
+            own language server, project host and debugger run on the .NET it carries.</li>
         <li><strong>Git</strong>, the X11 and fontconfig libraries, and a font, which most desktops already have.
             Passenger carries its own faces, Inter for the window and JetBrains Mono for code, and draws the characters
             they lack (other scripts, many symbols, emoji) in the fonts fontconfig lists. On a Wayland desktop, Passenger runs through XWayland.</li>
-        <li><strong>Node.js</strong>, or <a href="https://bun.sh/">Bun</a> for a
-            folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or
-            later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; <a href="https://nodejs.org/en/download">nodejs.org</a>
-            has current ones, and Settings | Languages and Frameworks | Web can name the one to use.</li>
+        <li><strong>Node.js</strong>, or Bun for a
+            folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML
+            (
+<data value="node.least.typescript">22.22.2</data> or later for TypeScript, 
+<data value="node.least.yaml.0">22.15.0</data> or later for
+            YAML). Your distribution's package may be older; Settings |
+            Languages and Frameworks | Web can name the one to use.</li>
         <li><strong>WebKitGTK 4.1</strong>, only for the HTML preview, which says so where it's missing.</li>
         <li><strong>An x64 machine for Android apps</strong>, which .NET builds on x64 Linux but not on Arm64; Passenger
             installs the Android SDK and a JDK once you agree.</li>
@@ -232,7 +237,7 @@ sudo /opt/passenger/install.sh --uninstall --system</pre>
             (<code>fc-cache -f</code>) where it lists none of the fonts installed. Passenger says so too as it starts, and
             draws in the fonts it carries meanwhile.</li>
         <li><strong>C# has color but no completion or errors:</strong> the banner over the window says why, most often that
-            no .NET SDK installed builds the project; Install .NET SDK… installs one.</li>
+            no .NET SDK installed builds the project, naming the one it needs.</li>
         <li><strong>A TypeScript or other web file has color but no help:</strong> the banner over it says why, most often
             that no Node.js was found or that it is too old for the language server.</li>
         <li><strong>Started from the applications menu, Passenger finds no <code>dotnet</code> or <code>git</code>:</strong>

@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: free C# and .NET IDE for Windows, macOS and Linux";
     export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.";
-    export const modified = "2026-12-11";
+    export const modified = "2026-12-12";
     export const nav = {
         label: "Sections",
         links: [
@@ -25,9 +25,9 @@
         "url": null,
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows, macOS, Linux",
-        "softwareVersion": "0.5.3",
+        "softwareVersion": "0.5.4",
         "downloadUrl": "https://github.com/Zaneris/passenger/releases",
-        "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.3",
+        "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.4",
         "offers": {
             "@type": "Offer",
             "price": "0",
@@ -75,13 +75,14 @@
     import Asks from "../components/Asks.svelte";
     import Card from "../components/Card.svelte";
     import Shot from "../components/Shot.svelte";
+    import Version from "../components/Version.svelte";
 </script>
 
 <main id="main">
     <div class="hero">
         <div class="wrap">
-            <a class="news" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.3"><span class="tag">New in 0.5.3</span>
-                <span class="what">Step back debugging and Aspire fixed on Linux, .http request variables, and a quieter machine</span><span class="short">What's
+            <a class="news" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.4"><span class="tag">New in 0.5.4</span>
+                <span class="what">Memory in check while your AI agent works for hours, the Profiler's Async page, and class diagrams</span><span class="short">What's
                 new</span><span class="arrow" aria-hidden="true">→</span></a>
             <h1><span class="lead">Debugger, profiler and Hot&nbsp;Reload, built&nbsp;in.</span> The free IDE for C# and .NET.</h1>
             <p class="lede">Step back through a debug session to what led to the bug, see which code a stop won't run,
@@ -283,9 +284,9 @@
                     <p>A project built for .NET 10 and .NET 11 runs its tests under each, every framework's results shown
                         apart, and project files complete <code>net11.0</code> and C# 15's <code>LangVersion</code>.</p>
                 </Card>
-                <Card title="The SDK when you need it">
-                    <p>Open a .NET 11 project on a machine without its SDK and Passenger says so and offers to install it
-                        into your own folder, used at once by Passenger, its terminal and what it starts.</p>
+                <Card title="The SDK it needs, named">
+                    <p>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs, then takes
+                        it up as soon as you install it, in Passenger, its terminal and what it starts.</p>
                 </Card>
             </div>
         </div>
@@ -823,7 +824,7 @@
                 </details>
                 <details>
                     <summary>Is it ready for daily work?</summary>
-                    <p>Passenger is young (0.5.3), and its own development runs through it every day: the coding agents
+                    <p>Passenger is young (0.5.4), and its own development runs through it every day: the coding agents
                         that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real
                         keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass
                         on all three. Each release's notes say what it does and its known limits, so you can judge for
@@ -930,14 +931,15 @@
             <div class="needs">
                 <p>Passenger needs:</p>
                 <ul>
-                    <li><strong>A <a href="https://dotnet.microsoft.com/download">.NET SDK</a> for the projects you open,
-                        .NET 8 or later.</strong> It builds and runs them with it; without one, it says what is missing and
-                        installs one in a step once you agree. Its own language server, project host and debugger run on
+                    <li><strong>A .NET SDK for the projects you open,
+                        .NET 8 or later.</strong> It builds and runs them with it; without one, it names the one that is
+                        missing. Its own language server, project host and debugger run on
                         the .NET it carries, whatever the machine has.</li>
-                    <li><strong><a href="https://git-scm.com/downloads">Git</a></strong>, for version control.</li>
-                    <li><strong><a href="https://nodejs.org/">Node.js</a></strong>, or <a href="https://bun.sh/">Bun</a>
+                    <li><strong>Git</strong>, for version control.</li>
+                    <li><strong>Node.js</strong>, or Bun
                         for a folder that uses it, for JavaScript, TypeScript, HTML,
-                        CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML.
+                        CSS, JSON, Dockerfiles and YAML: Node.js <Version of="node.least.typescript" /> or later for TypeScript,
+                        <Version of="node.least.yaml.0" /> or later for YAML.
                         C#, XAML, GDScript and shaders do without them.</li>
                     <li><strong>Chrome, Edge or another Chromium browser</strong>, for debugging Blazor's WebAssembly.</li>
                     <li><strong>For mobile apps</strong>, .NET's workload for each platform, with the Android SDK and a JDK

@@ -56,7 +56,7 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `AWSSDK.SecurityToken`, `AWSSDK.SSO`, `AWSSDK.SSOOIDC` | an AWS profile's assumed role and IAM Identity Center sign-in | Apache-2.0 | Amazon Web Services |
 | `AWSSDK.Extensions.Numerics` | the AWS SDK's numbers carried whole | Apache-2.0 | Amazon Web Services |
 | `CassandraCSharpDriver` | DB Deck's Cassandra provider | Apache-2.0 (the package's LICENSE.md) | Copyright © by DataStax |
-| `K4os.Compression.LZ4` | the Cassandra provider's compression | MIT (its nuspec names only its licence's URL, the MIT License there) | Milosz Krajewski, as its nuspec states; the licence there: Copyright (c) 2017 Milosz Krajewski |
+| `K4os.Compression.LZ4` | the Cassandra provider's compression | MIT | Milosz Krajewski |
 | `Mono.Unix`, `System.Management`, `System.CodeDom`, `System.IO.Hashing` | the Snowflake and Google Cloud providers' file modes, machine details and hashes | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Data.SqlClient`, `Microsoft.Data.SqlClient.Extensions.Abstractions`, `Microsoft.Data.SqlClient.Internal.Logging`, `Microsoft.Data.SqlClient.SNI.runtime` | DB Deck's SQL Server provider and its native transport | MIT | © Microsoft Corporation. All rights reserved. |
 | `Microsoft.Bcl.Cryptography`, `Microsoft.SqlServer.Server`, `System.Threading.RateLimiting`, `System.Security.Cryptography.Pkcs` | SQL Server's cryptography and protocol dependencies | MIT | © Microsoft Corporation. All rights reserved. |
@@ -372,7 +372,6 @@ licence its package.json states and the copyright line its licence file (else it
 | `@eslint-community/eslint-utils`, `@eslint-community/regexpp` | eslint's rules | MIT | Copyright (c) 2018 Toru Nagashima |
 | `eslint-scope` | eslint's scopes | BSD-2-Clause | Copyright JS Foundation and other contributors, https://js.foundation |
 | `espree` | eslint's parser | BSD-2-Clause | Copyright (c) Open JS Foundation |
-| `esrecurse` | eslint-scope's | BSD-2-Clause | Copyright (C) 2014 Yusuke Suzuki <utatane.tea@gmail.com> |
 | `estraverse` | eslint-scope's | BSD-2-Clause | Copyright (C) 2012-2013 Yusuke Suzuki <utatane.tea@gmail.com> |
 | `esutils` | eslint's | BSD-2-Clause | Copyright (C) 2013-2014 Yusuke Suzuki <utatane.tea@gmail.com> |
 | `esquery` | eslint's selectors | BSD-3-Clause | Copyright (c) 2013, Joel Feenstra |
@@ -383,7 +382,7 @@ licence its package.json states and the copyright line its licence file (else it
 | `uri-js` | ajv's | BSD-2-Clause | Copyright 2011 Gary Court. All rights reserved. |
 | `punycode` | uri-js's | MIT | Copyright Mathias Bynens <https://mathiasbynens.be/> |
 | `json-stable-stringify-without-jsonify` | eslint's | MIT | no copyright line; its author: James Halliday |
-| `@types/esrecurse`, `@types/estree`, `@types/json-schema` | eslint's types | MIT | Copyright (c) Microsoft Corporation. |
+| `@types/estree`, `@types/json-schema` | eslint's types | MIT | Copyright (c) Microsoft Corporation. |
 | `debug` | eslint's | MIT | Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca> |
 | `ms` | debug's | MIT | Copyright (c) 2020 Vercel, Inc. |
 | `cross-spawn` | eslint's | MIT | Copyright (c) 2018 Made With MOXY Lda <hello@moxy.studio> |
@@ -751,7 +750,7 @@ SOFTWARE.
 `src/Passenger.Workspace/GDScript/` (`GDScriptToken.cs`, `GDScriptTokenizer.cs`, `GDScriptNodes.cs` and the
 `GDScriptParser` files) is a port to C# of the Godot Engine's GDScript tokenizer and parser,
 `modules/gdscript/gdscript_tokenizer.cpp`, `gdscript_tokenizer.h`, `gdscript_parser.cpp` and `gdscript_parser.h` at
-commit 5ba7e0ac415f3c73859c42241a0c4c174f7d29a1 (4.8 RC 2) of https://github.com/godotengine/godot: their tokens,
+commit 6b1d9928daae3867beddb1110a99468b4b09cf34 (4.8-stable) of https://github.com/godotengine/godot: their tokens,
 nodes, parse rules and error messages, kept as Godot words them. `GDScriptAnalyzer` (with `GDScriptType`,
 `GDScriptAnalysis` and `GodotEngineApi`) ports the typing of `modules/gdscript/gdscript_analyzer.cpp` and
 `gdscript_analyzer.h` at the same commit (its data types, how a declaration, an override's return and each expression
@@ -1257,9 +1256,9 @@ Unicode Character Database 16.0.0's `EastAsianWidth.txt` and `emoji/emoji-data.t
 places the kashidas that widen an Arabic word, is derived from the Unicode Character Database 16.0.0's `ArabicShaping.txt`
 (https://www.unicode.org/Public/16.0.0/ucd/), written by `tools/unicode-joining.py`.
 `src/Passenger.Workspace/GDScript/UnicodeIdentifiers.cs`, the characters a GDScript identifier is made of and what its
-spoof check reads, is derived from Unicode 17.0.0's `security/IdentifierStatus.txt` and `security/confusables.txt` (UTS
+spoof check reads, is derived from Unicode 18.0.0's `security/IdentifierStatus.txt` and `security/confusables.txt` (UTS
 #39) and its Character Database's `Scripts.txt`, `ScriptExtensions.txt`, `PropertyValueAliases.txt`, `UnicodeData.txt`,
-`PropList.txt` and `DerivedCoreProperties.txt` (https://www.unicode.org/Public/17.0.0/), written by
+`PropList.txt` and `DerivedCoreProperties.txt` (https://www.unicode.org/Public/18.0.0/), written by
 `tools/unicode-identifiers.py`.
 `src/Passenger.Core/PluralRules.Cldr.cs`, each language's plural rules, `src/Passenger.Core/LikelyScripts.Cldr.cs`, the
 script each language is likely written in, and `src/Passenger.Core/LanguagePatterns.Cldr.cs`, how each language Passenger
@@ -1267,8 +1266,8 @@ carries joins a list and writes the units of a while and a size, are derived fro
 `supplemental/plurals.xml`, `supplemental/likelySubtags.xml` and `main/<language>.xml`
 (https://github.com/unicode-org/cldr at tag release-49), written by `tools/cldr.py`.
 `src/Passenger.Workspace/GDScript/IdentifierSpoofing.cs` is a port to C# of International Components for Unicode (ICU)
-78.3's spoof check, `icu4c/source/i18n/uspoof.cpp` (`checkImpl`) and `uspoof_impl.cpp` (its script sets, restriction
-level, numerics and hidden overlay) of https://github.com/unicode-org/icu at tag release-78.3, under the same licence.
+79.1's spoof check, `icu4c/source/i18n/uspoof.cpp` (`checkImpl`) and `uspoof_impl.cpp` (its script sets, restriction
+level, numerics and hidden overlay) of https://github.com/unicode-org/icu at tag release-79.1, under the same licence.
 
 ```
 UNICODE LICENSE V3
@@ -1386,7 +1385,7 @@ SOFTWARE.
 
 `src/Passenger.Workspace/GodotShaderTypes.json` is a table of Godot's shading language, written by `just godot-shader-types`
 (`tools/godot-shader-types.py`) from two files of the Godot Engine (https://github.com/godotengine/godot) at commit
-5ba7e0ac415f3c73859c42241a0c4c174f7d29a1, which Godot 4.8 RC 2 was built from: `servers/rendering/shader_types.cpp`
+6b1d9928daae3867beddb1110a99468b4b09cf34, which Godot 4.8 was released from: `servers/rendering/shader_types.cpp`
 (each shader type's processor functions, the built-ins each offers, the stage functions each may call, its render and
 stencil modes) and `servers/rendering/shader_language.cpp` (the uniform hints of its keyword list, its built-in
 functions with their arguments' names, and every entry of its built-in function table in order, constructors too). The
@@ -1403,7 +1402,7 @@ complete, check and describe the theme items a Godot game's C# names.
 `src/Passenger.Workspace/GodotShader/` is a port to C# of the Godot Engine's shader language front end, by which
 Passenger checks a shader as Godot reads it: `GodotShaderPreprocessor.cs` ports `servers/rendering/shader_preprocessor.cpp`
 and `shader_preprocessor.h` (its directives, macro expansion, includes and error messages, with 4.7.2-stable's reading of
-line continuations, at commit ed1daf0bf001b61586d9930840f2f1394092c079, beside 4.8 RC 2's); `GodotShaderExpression.cs`
+line continuations, at commit ed1daf0bf001b61586d9930840f2f1394092c079, beside 4.8's); `GodotShaderExpression.cs`
 ports the tokenizer of `servers/rendering/shader_expression.cpp` and the parser of `core/math/expression.cpp` it runs
 on; `GodotPathStrings.cs` ports `simplify_path`, `is_absolute_path`, `get_base_dir` and `path_join` of
 `core/string/ustring.cpp`; the `GodotShaderLanguage` files and `GodotShaderNodes.cs` port
@@ -1413,7 +1412,7 @@ ports `servers/rendering/shader_warnings.cpp` and `shader_warnings.h`; `GodotSha
 `editor/shader/shader_text_editor.cpp`'s validation of a shader and an include; and
 `src/Passenger.App/Godot/GodotShaderChecker.cs` ports `uniform_to_property_info` of `shader_language.cpp` and `rtos`'s
 writing of a number (`String::num` of `core/string/ustring.cpp`); all at commit
-5ba7e0ac415f3c73859c42241a0c4c174f7d29a1 (4.8 RC 2), their words kept as Godot words them.
+6b1d9928daae3867beddb1110a99468b4b09cf34 (4.8-stable), their words kept as Godot words them.
 
 ```
 Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).

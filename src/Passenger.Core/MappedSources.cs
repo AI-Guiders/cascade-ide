@@ -11,14 +11,13 @@ public static class MappedSources
     /// folder it is named from, or one no folder up holds.</summary>
     public static string? FileOf(string document, string assembly)
     {
-        if (document.Length == 0 || Whole(document) || Path.GetDirectoryName(assembly) is not { Length: > 0 } folder)
+        if (document.Length == 0 || NamedWhole(document) || Path.GetDirectoryName(assembly) is not { Length: > 0 } folder)
         {
             return null;
         }
-        string relative = document.Replace('\\', '/');
         foreach (string up in FoldersUp.From(folder))
         {
-            if (FoldersUp.Found(up, relative) is { } found && File.Exists(found))
+            if (FileIn(document, up) is { } found)
             {
                 return found;
             }
@@ -26,8 +25,13 @@ public static class MappedSources
         return null;
     }
 
+    /// <summary>The file a document names from <paramref name="folder"/>, the folder its build named its paths from: under
+    /// it, where it is there; null for a document named whole or leading out of the folder.</summary>
+    public static string? FileIn(string document, string folder) =>
+        document.Length > 0 && !NamedWhole(document) && FoldersUp.Found(folder, document.Replace('\\', '/')) is { } found && File.Exists(found) ? found : null;
+
     /// <summary>Whether a document is named from a root: this system's, a deterministic build's (/_/), or a Windows drive's
     /// or share's, on any system.</summary>
-    private static bool Whole(string document) =>
+    public static bool NamedWhole(string document) =>
         document[0] is '/' or '\\' || Path.IsPathRooted(document) || (document.Length >= 2 && char.IsAsciiLetter(document[0]) && document[1] == ':');
 }

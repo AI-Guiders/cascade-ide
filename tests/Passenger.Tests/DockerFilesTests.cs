@@ -430,7 +430,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
         """;
 
     /// <summary>A compose file whose services name each kind of thing it declares, for completion to be asked in.</summary>
-    private const string Names = """
+    private const string Names = $"""
         services:
           web:
             image: nginx:1.27
@@ -451,7 +451,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             configs:
               - source: nginx
           api:
-            image: busybox:1.38
+            image: {SupportedVersions.Images.Containers.Busybox}
             extends:
               file: ../ops/common.yaml
               service: base
@@ -727,7 +727,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             Assert.Equal([("Api", "no Dockerfile: Docker Support adds one"), ("Worker", "no Dockerfile: Docker Support adds one")],
                 dialog.Projects.Select(p => (p.Name, p.Detail.English)));
             CheckChoice postgres = Assert.Single(dialog.Services);
-            Assert.Equal(("postgres", "postgres:18, for Api"), (postgres.Name, postgres.Detail.English));
+            Assert.Equal(("postgres", "postgres:19, for Api"), (postgres.Name, postgres.Detail.English));
             dialog.Projects.Single(p => p.Name == "Worker").IsChosen = false;
             dialog.Close(true);
             Ui.Settle();
@@ -873,7 +873,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             string compose = DockerFiles.Compose(folder, projects);
             string[] services = [.. Passenger.App.Containers.ComposeText.Of(compose).Entries.Where(e => e.Path.Count == 2 && e.Path[0] == "services").Select(e => e.Path[1])];
             Assert.True(services.SequenceEqual(["foo-bar", "foo-bar-2", "postgres-2", "postgres"]), $"compose.yaml's services are [{string.Join(", ", services)}]:\n{compose}");
-            Assert.Equal(["foo-bar", "foo-bar-2", "postgres-2", "postgres:18"],
+            Assert.Equal(["foo-bar", "foo-bar-2", "postgres-2", "postgres:19"],
                 Passenger.App.Containers.ComposeText.Of(compose).Entries.Where(e => e.Path.Count == 3 && e.Path[2] == "image").Select(e => e.Scalar));
             Assert.Contains("    depends_on:\n      postgres:\n", compose, StringComparison.Ordinal);
         }
@@ -890,7 +890,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
     public void Add_docker_supports_dockerfile_for_a_project_at_its_contexts_root_builds()
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
-        string[] missing = [.. ((string[])["mcr.microsoft.com/dotnet/sdk:10.0", "mcr.microsoft.com/dotnet/runtime:10.0"])
+        string[] missing = [.. ((string[])[SupportedVersions.Images.Containers.DotnetSdk, SupportedVersions.Images.Containers.DotnetRuntime])
             .Where(i => !Ui.AwaitPumped(Waiting.Apart(() => Passenger.App.Containers.ContainerEngine.Shared.RunAsync(["image", "inspect", i], TimeSpan.FromSeconds(30).Scaled())),
                 $"docker image inspect {i}", TimeSpan.FromSeconds(30) + TestFolders.Spare).Succeeded)];
         Assert.SkipWhen(missing.Length > 0, $"The engine lacks the images the Dockerfile builds on, which no test pulls: pull {string.Join(" and ", missing)} to run it");
@@ -939,11 +939,11 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             ("Mall.slnx", "<Solution>\n  <Project Path=\"Api/Api.csproj\" />\n  <Project Path=\"Shop/Shop.csproj\" />\n  <Project Path=\"Web/Web.csproj\" />\n</Solution>\n"),
             ("nuget.config", Shop.NuGetConfig),
             ("Api/Api.csproj", WebProject), ("Api/Program.cs", WebProgram), ("Api/Properties/launchSettings.json", Profile(7001)),
-            ("Api/Dockerfile", "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base\nWORKDIR /app\nENV ASPNETCORE_HTTP_PORTS=5000\nEXPOSE 5000\n\n"
-                + "FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build\nWORKDIR /src\nCOPY [\"Api.csproj\", \"./\"]\nRUN dotnet restore \"Api.csproj\"\nCOPY . .\n"
+            ("Api/Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\nWORKDIR /app\nENV ASPNETCORE_HTTP_PORTS=5000\nEXPOSE 5000\n\n"
+                + $"FROM {SupportedVersions.Images.Containers.DotnetSdk} AS build\nWORKDIR /src\nCOPY [\"Api.csproj\", \"./\"]\nRUN dotnet restore \"Api.csproj\"\nCOPY . .\n"
                 + "RUN dotnet publish \"Api.csproj\" -c Release -o /app/publish\n\nFROM base AS final\nCOPY --from=build /app/publish .\nENTRYPOINT [\"dotnet\", \"Api.dll\"]\n"),
             ("Web/Web.csproj", WebProject), ("Web/Program.cs", WebProgram), ("Web/Properties/launchSettings.json", Profile(7002)),
-            ("Web/Dockerfile", "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base\nWORKDIR /app\n\nFROM mcr.microsoft.com/dotnet/sdk:10.0 AS build\nWORKDIR /src\n"
+            ("Web/Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\nWORKDIR /app\n\nFROM {SupportedVersions.Images.Containers.DotnetSdk} AS build\nWORKDIR /src\n"
                 + "COPY [\"nuget.config\", \"./\"]\nCOPY [\"Web/Web.csproj\", \"Web/\"]\nRUN dotnet restore \"Web/Web.csproj\"\nCOPY . .\n"
                 + "RUN dotnet publish \"Web/Web.csproj\" -c Release -o /app/publish\n\nFROM base AS final\nCOPY --from=build /app/publish .\nENTRYPOINT [\"dotnet\", \"Web.dll\"]\n"),
             ("Shop/Shop.csproj", WebProject), ("Shop/Program.cs", WebProgram), ("Shop/Properties/launchSettings.json", Profile(5080)));
@@ -997,7 +997,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
                 + "      ConnectionStrings__Reports: \"Server=sqlserver,1433;Database=reports;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Passenger_dev1};TrustServerCertificate=True\"\n"
                 + "      ConnectionStrings__Cache: \"redis:6379\"\n    depends_on:\n", compose, StringComparison.Ordinal);
             Assert.DoesNotContain("ConnectionStrings__Local", compose, StringComparison.Ordinal);
-            Assert.Contains("  postgres:\n    image: postgres:18\n    environment:\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}\n      POSTGRES_DB: orders\n"
+            Assert.Contains("  postgres:\n    image: postgres:19\n    environment:\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}\n      POSTGRES_DB: orders\n"
                 + "    volumes:\n      - postgres-data:/var/lib/postgresql\n", compose, StringComparison.Ordinal);
             Assert.Contains("  sqlserver:\n    # SQL Server's image makes no database: reports is the app's to make (EF Core's Migrate or EnsureCreated) or yours, with sqlcmd\n"
                 + "    image: mcr.microsoft.com/mssql/server:2025-latest\n    platform: linux/amd64\n    environment:\n      ACCEPT_EULA: \"Y\"\n", compose, StringComparison.Ordinal);
@@ -1316,7 +1316,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             {
                 Assert.Null(Ui.Await(window.AddDockerSupportAsync(Path.Combine(root, project, $"{project}.csproj"), DockerSupportKind.Dockerfile), "Docker Support added"));
                 string written = File.ReadAllText(Path.Combine(folder, project, "Dockerfile"));
-                Assert.True(written.Contains("FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base\n", StringComparison.Ordinal),
+                Assert.True(written.Contains($"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\n", StringComparison.Ordinal),
                     $"{project}, which ASP.NET Core reaches, was not given the aspnet image:\n{written}");
             }
         }
@@ -1340,9 +1340,9 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
         File.WriteAllText(compose, Text);
         File.WriteAllText(app.PathOf("ops2/.env"), "DB_PASSWORD=secret\n");
         File.WriteAllText(app.PathOf("ops2/web.env"), "ASPNETCORE_ENVIRONMENT=Development\n");
-        File.WriteAllText(app.PathOf("ops2/earlier.Dockerfile"), "FROM mcr.microsoft.com/dotnet/sdk:10.0 AS tools\nENTRYPOINT [\"dotnet\", \"Lib.dll\"]\n\n"
-            + "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final\nWORKDIR /app\nENTRYPOINT [\"dotnet\", \"Api.dll\"]\n");
-        File.WriteAllText(app.PathOf("ops2/commented.Dockerfile"), "# ENTRYPOINT [\"dotnet\", \"Worker.dll\"]\nFROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base\n"
+        File.WriteAllText(app.PathOf("ops2/earlier.Dockerfile"), $"FROM {SupportedVersions.Images.Containers.DotnetSdk} AS tools\nENTRYPOINT [\"dotnet\", \"Lib.dll\"]\n\n"
+            + $"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS final\nWORKDIR /app\nENTRYPOINT [\"dotnet\", \"Api.dll\"]\n");
+        File.WriteAllText(app.PathOf("ops2/commented.Dockerfile"), $"# ENTRYPOINT [\"dotnet\", \"Worker.dll\"]\nFROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\n"
             + "ENTRYPOINT [\"dotnet\", \"Api.dll\"]\n\nFROM base AS final\nWORKDIR /app\n");
         MainWindow window = app.Open("ops2/compose.yaml");
         try
@@ -1547,14 +1547,14 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             + "  cache:\n    extends:\n      file: common.yaml\n      service: base\n    network_mode: service:db\nvolumes:\n  data: {}\nnetworks:\n  backend: {}\n"
             + "secrets:\n  token:\n    file: ./token.txt\n";
 
-        public const string OpsDockerfile = "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base\nWORKDIR /app\nEXPOSE 8080\n\nFROM mcr.microsoft.com/dotnet/sdk:10.0 AS build\n"
+        public const string OpsDockerfile = $"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\nWORKDIR /app\nEXPOSE 8080\n\nFROM {SupportedVersions.Images.Containers.DotnetSdk} AS build\n"
             + "WORKDIR /src\nCOPY . .\nRUN dotnet publish \"Api/Api.csproj\" -c Release -o /app/publish\n\nFROM base AS final\nWORKDIR /app\n"
             + "COPY --from=build /app/publish .\nENTRYPOINT [\"dotnet\", \"Api.dll\"]\n";
 
         /// <summary>What Add > Docker Support writes for Api.</summary>
         public const string Dockerfile = "# Built from the solution's folder: docker build -f Api/Dockerfile --secret id=nugetconfig,src=nuget.config .\n"
-            + "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base\nUSER $APP_UID\n"
-            + "WORKDIR /app\nENV ASPNETCORE_HTTP_PORTS=5080\nEXPOSE 5080\n\nFROM mcr.microsoft.com/dotnet/sdk:10.0 AS build\nARG BUILD_CONFIGURATION=Release\nWORKDIR /src\n"
+            + $"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\nUSER $APP_UID\n"
+            + $"WORKDIR /app\nENV ASPNETCORE_HTTP_PORTS=5080\nEXPOSE 5080\n\nFROM {SupportedVersions.Images.Containers.DotnetSdk} AS build\nARG BUILD_CONFIGURATION=Release\nWORKDIR /src\n"
             + "COPY [\"Api/Api.csproj\", \"Api/\"]\nCOPY [\"Lib/Lib.csproj\", \"Lib/\"]\n"
             + "# nuget.config, which may hold a feed's password, is mounted for each restore as a secret, so no layer keeps it.\n"
             + "RUN --mount=type=secret,id=nugetconfig,target=/src/nuget.config,required=true dotnet restore \"./Api/Api.csproj\"\nCOPY . .\n"
@@ -1565,7 +1565,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
         /// <summary>What Add > Docker Compose writes for Api alone.</summary>
         public const string Compose = "services:\n  api:\n    build:\n      context: .\n      dockerfile: Api/Dockerfile\n      secrets:\n        - nugetconfig\n    image: api\n    ports:\n      - \"5080:5080\"\n"
             + "    environment:\n      ConnectionStrings__Shop: \"Host=postgres;Port=5432;Database=shop;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}\"\n"
-            + "    depends_on:\n      postgres:\n        condition: service_healthy\n  postgres:\n    image: postgres:18\n    environment:\n"
+            + "    depends_on:\n      postgres:\n        condition: service_healthy\n  postgres:\n    image: postgres:19\n    environment:\n"
             + "      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}\n      POSTGRES_DB: shop\n    volumes:\n      - postgres-data:/var/lib/postgresql\n    healthcheck:\n"
             + "      test: [\"CMD-SHELL\", \"pg_isready -U postgres\"]\n      interval: 5s\n      timeout: 5s\n      retries: 10\n\nvolumes:\n  postgres-data:\n"
             + "\nsecrets:\n  nugetconfig:\n    file: nuget.config\n";

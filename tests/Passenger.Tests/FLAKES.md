@@ -28,6 +28,121 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-12
+
+- `Debugging.ReckoningTests`' `A_value_is_reckoned_at_its_own_type_through_its_enum_pointer_base_and_proxy`, step 2, CI
+  48968464867 (Windows report shard 3), at 1638b0270: "typeof(int*) == typeof(int) was answered: error: The expression
+  took too long to evaluate: it was stopped after 3 s". **The IDE**: the interpreter made each typeof's System.Type in
+  the program by its name, a string and Type.GetType each, then called Type's == there, five calls; on the loaded
+  runner four took 2.1 s, the debugger 1.1 s more, and the run's limit came before the fifth (the same expression took
+  1.9 s beside eight busy loops on the 4-processor Windows VM, five calls of about 0.28 s). Not the decompiler's move,
+  which the evaluation never reaches. Two typeof's compared now run nothing in the program, a typeof's Type made only
+  where something reads it, and the session keeps a pointer type's Type, which it made again at each typeof(int*), as
+  a pointer type has no identity of its own in the runtime (30c1b9ca3).
+- `AvaloniaSimulatorTests`' `An_avalonia_apps_ios_head_run_on_a_simulator_takes_its_arguments_…` (macOS report shard
+  3) and `MauiSimulatorTests`' `…_stops_in_its_edited_click_handler_…` and `…_stops_in_its_page_and_its_xaml_steps_…`
+  (shard 1), CI 48968464867, at 1638b0270: "The IDE was not quiet while waiting 434.9 s for the build, the install and the
+  start on the simulator", "Waited 0 s, all the test had left of its 7.5 minutes … for the debugged app's inspector to
+  connect" and "The start ended before iPhone 17 - iOS 27.2 booted beside its build: it started". **The tests**, not
+  the Apple workloads the run had moved to (27.2.11078 runs a Debug simulator build's targets as 27.2.11039 does; both
+  classes pass on the Mac on it). Since a start boots its simulator beside its build (c772986c1, #2945), each app's
+  first build, compiling its framework and packages ahead of time, ran through the boot, which holds the runner's three
+  processors at load averages in the hundreds: 1.1 minutes alone before, 4 minutes in 48909155019 (old workloads), 6 and
+  past 7.3 here. The page test's start, after the click-handler test failed having changed nothing, rightly built
+  nothing, so nothing booted beside a build. Each app is now first built as it is made, before any boot, and the page
+  test stamps the app's update handler so its start always builds (0405c65df).
+- `DatabaseServersTests`' `A_server_is_found_explored_run_and_completed_through_its_driver`, its Entra ID row, the Mac
+  under load (#3001's runs): "Connection refused (localhost:50245)", the stand-in's browser answering Entra's page.
+  **The IDE**: MSAL asks for its sign-in page to open before its loopback listener starts (a probe of 4.93.0 found a
+  connection made as it asked refused in 30 tries of 30, its listener up 0.6 to 5 ms later), and Passenger opened the
+  page at once, so a browser answering the moment the page opened, as the stand-in does, met nothing listening once load
+  held MSAL's thread; the row fails so every run with MSAL held 1.5 s after the page opened. The page opens once its
+  redirect's address takes connections (0e2dac1a4, #3004); the row passes with MSAL held 1.5 s before it listens, and 12
+  runs of 12 beside twelve busy loops.
+- The same row, the Mac (#3004's first run): "Waited 90 s for the connection kept (, the dialog shown: True)". **The
+  test waited wrong**: it clicked Connect before the accounts read as Entra ID is chosen had landed, and the line their
+  answer adds moves Connect 28 pixels down a dialog sized to its content, so the press, which a headless click makes
+  after the window's queued work, missed it. The row waits for that work before it fills the dialog (36d0b4055).
+
+## 2026-12-11
+
+- `McpDebuggingTests`' `An_agent_with_a_windowless_Passenger_finds_code_reads_its_warnings_and_debugs_it`, CI 48909155019
+  (every system's gate, and the Linux archive's and Windows installer's checks of the installed Passenger), at
+  a87705673: "The tools an agent reads as each session starts take 60506 bytes". **The IDE**: the class diagram's
+  landing (379cda053, #2741) gave dependencies' description its `.cd` on a list the Async page's (288227e86, #2742) had
+  left 31 bytes under 60.5 KB. profile and breakpoint_set no longer say what debug_state of processes and of snapshots
+  list, which debug_state's own description says (f7fc5bb45).
+- `WordsTests`' `Words_are_said_in_the_nearest_carried_language_of_their_chain_with_its_plurals_and_numbers`, CI
+  48909155019 (every system's gate), at a87705673: "1 words write a place's path by hand … ProfilingWords.resx
+  NoAsyncOperations". **The IDE**: the note to translators e1c66976f wrote (#2742) gave the setting's place with
+  Settings' separators by hand, which the rule refuses in a note as in the words (bef6a0d52).
+- `GoToTests`' `The_gates_go_to_type_base_derived_recent_and_last_edit_hold_as_one_flow`, step 3, CI 48909155019 (every
+  system's gate), at a87705673: the editor's Go To menu ended in "Show in Class Diagram". **The test**: the class
+  diagram's landing put the action there (379cda053, #2741), and the step held the menu as it was before (f7635b671).
+- `ClassDiagramTests`' `A_cd_is_read_and_changed_as_Class_Designer_writes_it_and_its_types_are_read_as_the_compiler_binds_them`,
+  CI 48909155019 (Windows gate shard 1), at a87705673: "Expected Shop.App.Disc, Actual -". **The IDE**: the extension's
+  DiagramReads joined a .cd's file name to its project's folder with forward slashes, which Windows' document path,
+  written with backslashes, never compared the same to, so a type found by its file alone, renamed since, was drawn
+  missing (379cda053, #2741). It joins it with the system's separator (fc239f428); the class passes on the Windows VM.
+- `ActionWorkRulesTests`' `Every_action_holds_its_work_from_its_first_moment_and_tells_what_it_came_to`, CI 48909155019
+  (Linux gate shard 1, its report classes), at a87705673: "app.containers.inspect: begins its work in
+  DatabaseController.RunAsync after an await … > ShowDiagramFileAsync > WhenServerReadyAsync". **The IDE**: OpenFile with
+  no way of opening, as Inspect's copy opens, went through the branches that show a database file in DB Deck (8c6be5590,
+  #2962) and a .cd in the Dependency Map (0e7651ef0, #2978), which such a file never takes, so the rule read Inspect as
+  beginning their work after its first await. It goes straight to the editor (97716d22f); the class passes on the
+  Ubuntu VM.
+- `McpRequestsTests`' `An_agent_reads_the_running_apps_requests_with_their_routes_and_commands` and `LiveRequestsTests`'
+  `The_Requests_window_lists_a_running_apps_requests_while_someone_looks_and_costs_what_each_changed` (Linux gate shards
+  1 and 2, their report classes; Windows report), with `AspireStandInTests`' Stats step (Linux and Windows report), CI
+  48909155019, at a87705673: "The calling thread cannot access this object because a different thread owns it", from
+  `RequestLog.Following` and `MetricsPane.Showing`. **The IDE**: since bfe07dc45 (#2742) shared the wait out of a
+  program's start, its word of that wait was told on the thread pool, where the Requests and Telemetry windows' words of
+  it threw for a .NET 10 app attached to in its first seconds, so neither followed the app. It is told on its caller's
+  thread again (045d7ff8b); both classes pass on the Ubuntu VM.
+- `McpReachTests`' `An_agent_reaches_the_open_folder_and_its_trusted_solutions_projects_alone_and_reads_elsewhere_only_where_its_places_lead`,
+  step 7, CI 48909155019 (Linux gate shard 2, its report classes; Windows report), at a87705673: "The folder's
+  connections listed: Shop, Ledger, Elsewhere, Logged, Kept". **The test**: since a database file a configuration names
+  is one connection, listed as what names it (8c6be5590, #2962), the folder's stock.duckdb gave way to the step's Logged
+  connection, which named it; Logged has a DuckDB file of its own (4ce157265), and the class passes on the Ubuntu VM.
+- `McpMigrationsTests`' `An_agents_migrations_run_dotnet_ef_as_the_window_does_fixing_what_it_lacks_and_stopping_one_call_alone`,
+  step 1, CI 48909155019 (Linux and Windows report), at a87705673: "Assert.Single() Failure … [{"name":"shop.db", …
+  "found":"found in the folder"}]". **The IDE**: Open the context's Database asked DB Deck for its connection by a string
+  the folder's own shop.db, found since 8c6be5590 (#2962), already had, and was given that file's connection in its
+  place. The folder's own file gives way to the connection asked for, at the ask and at each finding after (fa6930abc);
+  the class passes on the Ubuntu VM.
+- `MigrationsTests`' two flows, CI 48909155019 (Linux and Windows report), at a87705673: "Sequence contains more than one
+  matching element" in the tests' `Tool` helper. **The test**: since an empty state's link is named by the action it
+  offers (dfee9797d, #2954), the Migrations window's empty state and its tool bar each had a button named Add Migration;
+  the helper clicks the tool button (2028ed25c), and both pass on the Ubuntu VM.
+- `XamlTests`' `Xaml_is_found_among_usages_and_renamed_with_the_csharp_it_names_waiting_for_the_server_to_read_it`, step
+  4, CI 48909155019 (Linux and Windows report), at a87705673: "1 projects' XAML was read before any Find Usages". **The
+  test**: since a signpost counts a member's XAML bindings (f56921e1a, #2964), opening the view model read the XAML naming
+  its members; the step opens it with signposts' usage counts off (78fa52b9d).
+- `CodeAssistTests`' `The_code_around_the_caret_is_named_and_its_overloads_shown_as_the_server_has_it`, step 1, CI
+  48909155019 (Linux report), at a87705673: Go to Symbol's first "Twice" row's detail "Documented" where "Helper" was
+  meant. **The test**: 9db35728e (#2963) gave the shared project a Documented.Twice beside Helper.Twice, two rows of
+  equal rank whose order Linux put the other way; the documented one is named Doubled (af1944711).
+- `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 20, CI
+  48909155019 (Linux gate shard 1, its report classes; Windows report), at a87705673: "At 1200 wide the Evaluate field
+  says "Evaluate expression (Enter)" with the tip …". **The test**: b4be6e47d (#2954) held the field's whole words at the
+  test's 1200 wide, where macOS's keys (⇧⌘↩) fit; a probe on the Ubuntu VM measured the room 297 and the words with
+  Windows' and Linux's keys (Ctrl+Shift+Enter) 375, so the field rightly said Enter's words alone. The step holds the
+  whole words at 1920 wide (15edd376f), and the flow passes on the Ubuntu VM.
+- `SideDockTests`' `A_tool_window_moved_to_a_side_dock_wraps_its_bar_and_stacks_its_panes`, step 2, CI 48909155019
+  (Linux report), at a87705673: "The git window's bar shows 1 parts at a side". **The test**: since each Git list has its
+  filter over it (be05e674b, #2954), the branches panel's bar, its filter alone, is the Git window's first bar, which the
+  step read as the window's; the class, run on Linux alone, fails on the Mac too. The step holds every bar the window
+  shows, its fullest past one part (91637dadf, #2992), and passes on the Mac and the Ubuntu VM.
+- `MauiCatalystTests`' `A_maui_apps_mac_catalyst_head_built_whole_…`, CI 48909155019 (macOS report shard 3), at
+  a87705673: "The IDE was not quiet within 180 s. Still busy: background work begun at DebugController.cs:709". **The
+  IDE**: since e58af61f8 (#2969) a program's XAML generator drivers are followed from its last update, and a follow
+  refused any compilation options unequal, though Roslyn makes their provider of syntax tree options anew while its
+  answers stay the same; after the flow's C# update the property's edit was taken for options moved, its page made again,
+  and its InitializeComponent stopped at the XAML breakpoint there, the apply waiting for the program as it does for any
+  stop. A probe on the Mac found the options equal but for that provider, the 13 trees answered alike and no analyzer
+  config changed. The follow passes over the provider alone (fbe425c61, #2993), and the flow passes on the Mac; MauiApp's
+  apply that should stop nowhere names where the program stopped (0d7666109).
+
 ## 2026-12-10
 
 - `McpTests`' `A_start_or_load_past_its_limit_is_said_still_under_way_and_ready_once_done`, step 2, CI 48573678387

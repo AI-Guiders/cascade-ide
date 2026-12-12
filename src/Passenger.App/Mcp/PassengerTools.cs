@@ -849,7 +849,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     public Task<DependencyLevel> Dependencies(string? node = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         await SettledServer(cancel);
-        CSharp.CSharpService csharp = Session.CSharp ?? throw new RefusedException(Refusals.CSharpNotRunningSentence);
+        CSharp.CSharpService csharp = Session.CSharp ?? throw new RefusedException(Session.WhyNoCSharp);
         if (node is not null && DependencyMap.ClassDiagramFile.Is(node))
         {
             return HeldDependencies(await DiagramAsync(csharp, Resolve(node)));
@@ -2541,7 +2541,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "(method: Name, Type.Name or Namespace.Type.Name(int, ref string?) for one overload, Type..ctor a constructor), stopping as it begins. A line or method " +
         "breakpoint takes temporary (removed once hit) and waitFor, another's place (\"Program.cs:12\") or method, whose hit it waits " +
         "for, and snapshot: each hit captures the stack and locals (and capture's expressions) and goes on, snapshotLimit (100) " +
-        "a session; debug_state of snapshots reads them. Bound at once while debugging.")]
+        "a session. Bound at once while debugging.")]
     public Task<IReadOnlyList<BreakpointInfo>> SetBreakpoint(
         string? path = null,
         int? line = null,
@@ -3177,7 +3177,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    /// <summary>debug_state's modules: the program's own first, then the rest, each in the order it loaded.</summary>
+    /// <summary>debug_state's modules: the program's own first, however the runtime compiles them, as its frames are shown,
+    /// then the rest, each in the order it loaded.</summary>
     private Task<object> DebugModules(string? session, CancellationToken cancel) => OnUi<object>(cancel, async () =>
     {
         DebugSession debugged = await Debugged(session);
@@ -3185,8 +3186,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new RefusedException(why);
         }
-        return Held([.. debugged.Modules.OrderBy(m => m.IsUserCode != true).Select(m => new ModuleListing(m.Name, m.Version, m.SymbolStatus ?? DapSymbolStatus.None,
-            m.IsUserCode == true, m.IsOptimized == true, m.Path))], "module", "the program's own modules are listed first");
+        return Held([.. debugged.Modules.OrderBy(m => m.IsOwn != true).Select(m => new ModuleListing(m.Name, m.Version, m.SymbolStatus ?? DapSymbolStatus.None,
+            m.IsUserCode == true, m.IsOwn == true ? true : null, m.IsOptimized == true, m.Path))], "module", "the program's own modules are listed first");
     });
 
     /// <summary>The programs the debugger can attach to, each command line's secrets masked as Attach to Process shows them.</summary>
@@ -4971,15 +4972,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return session.Projects.Where(p => p.Evaluated?.Inputs.Any(i => PathNames.Same(i.Path, items)) == true).Select(p => p.Name);
     }
 
-    /// <summary>What .NET the machine or the folder lacks and how it is mended, as workspace says it; null lacking nothing.</summary>
+    /// <summary>What .NET the machine or the folder lacks, named as the banner names it, as workspace says it; null lacking
+    /// nothing. For a Passenger the system translates that loads no SDK there is, where the person downloads the Passenger
+    /// built for this computer.</summary>
     private string? SdkMissingSaid(ProjectSession session) =>
-        window.DotnetWant is { Installs: not null } wanted && Refusals.Dotnet(wanted, session.Folder) is { } lacking
-            ? window.AgentsOwn
-                ? $"{lacking.English}. This Passenger, an agent's own, installs nothing: the person installs it with Install .NET SDK in the banner over their Passenger's window"
-                : $"{lacking.English}. Install .NET SDK installs it: the person's, from the banner over Passenger's window, or an agent's ide_action {AppActions.InstallDotnetSdk}, which asks them first"
-            : window.DotnetWant is { Lack: DotnetLack.OtherProcessor } or { Translated: true, Install: not null } && Refusals.Dotnet(window.DotnetWant, session.Folder) is { } loadsNone
-                ? $"{loadsNone.English}{(window.DotnetWant.Install is null ? string.Empty : $". {Refusals.InstallsOnlyNative.English}")}. "
-                    + $"The person downloads the Passenger built for this computer from {Updates.Releases.ThisSystemsDownload}"
+        window.DotnetWant is { Lack: not (DotnetLack.None or DotnetLack.OffPath) } want && Refusals.Dotnet(want, session.Folder) is { } lacking
+            ? want.Lack == DotnetLack.OtherProcessor
+                ? $"{lacking.English}. The person downloads the Passenger built for this computer from {Updates.Releases.ThisSystemsDownload}"
+                : lacking.English
             : session.Models.MissingSdk is { } missing ? Refusals.NoSdk(missing, session.Folder).English : null;
 
     /// <summary>Why the folder's projects cannot load for the C# code tools to search: they have no .NET SDK to load with,
@@ -5329,9 +5329,10 @@ public sealed record VariableInfo(string Name, string Value, string? Type, int R
 /// <summary>A .NET program the debugger can attach to, as Attach to Process lists it, its command line's secrets masked.</summary>
 public sealed record ProcessInfo(int ProcessId, string Executable, string Program, string User, string CommandLine, string? Container = null);
 
-/// <summary>A module a debugged program loaded, as debug_state's modules lists it: its symbols' state, Just My Code's verdict
-/// and whether the runtime compiles it optimized; no path for one made as the program runs.</summary>
-public sealed record ModuleListing(string Name, string? Version, string Symbols, bool UserCode, bool Optimized, string? Path);
+/// <summary>A module a debugged program loaded, as debug_state's modules lists it: its symbols' state, Just My Code's verdict,
+/// whether it is the program's own (none where it is not) and whether the runtime compiles it optimized; no path for one
+/// made as the program runs.</summary>
+public sealed record ModuleListing(string Name, string? Version, string Symbols, bool UserCode, bool? Own, bool Optimized, string? Path);
 
 /// <summary>Where the debugger is in a program, as the debug tools answer: its session's state (<see cref="Debugged"/>, null
 /// with none debugged or once it ended), said as <see cref="State"/>, and while paused the stop.</summary>

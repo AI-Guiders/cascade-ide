@@ -387,7 +387,6 @@ public partial class MainWindow
         Dock[ToolWindowIds.Problems].Title = ToolWindowTitles.Problems;
         Explorer.Tree.Unloaded = next.Unloaded;
         next.CSharpChanged += (_, _) => WhileBound(next, () => OnCSharpChanged(next.CSharp));
-        next.Xaml.Message += (_, message) => WhileBound(next, () => status.Text = message);
         next.Xaml.ProjectChanged += (_, project) => WhileBound(next, () => assist.XamlProjectRead(project));
         next.MSBuild.Message += (_, message) => WhileBound(next, () => status.Text = message);
         if (next.Web is { } web)
@@ -765,7 +764,7 @@ public partial class MainWindow
     /// <summary>The want of a .NET SDK in the banner's words, or dotnet's before the machine's .NET is read.</summary>
     private Words SdkWords(MissingSdk missing) => WithoutSdk() ?? Refusals.NoSdk(missing, Folder);
 
-    /// <summary>The want of a .NET SDK said in the status bar as an error, a click there opening its download page.</summary>
+    /// <summary>The want of a .NET SDK said in the status bar as an error.</summary>
     private void SaySdk(MissingSdk missing)
     {
         sdkSaid = SdkWords(missing);

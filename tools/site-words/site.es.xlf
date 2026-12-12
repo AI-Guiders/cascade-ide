@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Descargar</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="a9e01f304766">
-        <source>New in 0.5.3</source>
-        <target state="translated" state-qualifier="leveraged-mt">Novedades de la 0.5.3</target>
+      <trans-unit id="d15ee73a69c7">
+        <source>New in 0.5.4</source>
+        <target state="translated" state-qualifier="leveraged-mt">Novedades de la 0.5.4</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="b4c2557fb511">
-        <source>Step back debugging and Aspire fixed on Linux, .http request variables, and a quieter machine</source>
-        <target state="translated" state-qualifier="leveraged-mt">Depuración con paso atrás y Aspire corregidos en Linux, variables de solicitud en .http y un equipo más tranquilo</target>
+      <trans-unit id="45d2e7d68110">
+        <source>Memory in check while your AI agent works for hours, the Profiler's Async page, and class diagrams</source>
+        <target state="translated" state-qualifier="leveraged-mt">Memoria bajo control mientras su agente de IA trabaja durante horas, la página Async del generador de perfiles y diagramas de clases</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -682,14 +682,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Un proyecto compilado para .NET 10 y .NET 11 ejecuta sus pruebas en cada uno, con los resultados de cada plataforma por separado, y los archivos de proyecto completan &lt;code&gt;net11.0&lt;/code&gt; y el &lt;code&gt;LangVersion&lt;/code&gt; de C# 15.</target>
         <note>index: p 32</note>
       </trans-unit>
-      <trans-unit id="322d16237439">
-        <source>The SDK when you need it</source>
-        <target state="translated" state-qualifier="leveraged-mt">El SDK cuando lo necesita</target>
+      <trans-unit id="3c974ddf9e34">
+        <source>The SDK it needs, named</source>
+        <target state="translated" state-qualifier="leveraged-mt">El SDK que necesita, con su nombre</target>
         <note>index: h3 23</note>
       </trans-unit>
-      <trans-unit id="4e516f4834b0">
-        <source>Open a .NET 11 project on a machine without its SDK and Passenger says so and offers to install it into your own folder, used at once by Passenger, its terminal and what it starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abra un proyecto de .NET 11 en un equipo sin su SDK y Passenger se lo dice y ofrece instalarlo en su propia carpeta, usado al instante por Passenger, su terminal y lo que inicie.</target>
+      <trans-unit id="e252b7b1cd30">
+        <source>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs, then takes it up as soon as you install it, in Passenger, its terminal and what it starts.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abra un proyecto de .NET 11 en un equipo sin su SDK y Passenger le indica cuál necesita, y lo usa en cuanto usted lo instala, en Passenger, su terminal y lo que inicie.</target>
         <note>index: p 33</note>
       </trans-unit>
       <trans-unit id="51996fb9ea6b">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">¿Está listo para el trabajo diario?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="7fe980cdcc26">
-        <source>Passenger is young (0.5.3), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger es joven (0.5.3), y su propio desarrollo pasa por él cada día: los agentes de programación que escriben buena parte de él trabajan a través de su servidor MCP. Sus pruebas manejan el IDE entero, una ventana con teclas y clics reales, en macOS, Windows y Linux, y una versión solo se publica cuando sus pruebas principales pasan en los tres. Las notas de cada versión dicen lo que hace y sus límites conocidos, para que usted juzgue para sus propios proyectos.</target>
+      <trans-unit id="34f124b40110">
+        <source>Passenger is young (0.5.4), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger es joven (0.5.4), y su propio desarrollo pasa por él cada día: los agentes de programación que escriben buena parte de él trabajan a través de su servidor MCP. Sus pruebas manejan el IDE entero, una ventana con teclas y clics reales, en macOS, Windows y Linux, y una versión solo se publica cuando sus pruebas principales pasan en los tres. Las notas de cada versión dicen lo que hace y sus límites conocidos, para que usted juzgue para sus propios proyectos.</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -1742,19 +1742,19 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger necesita:</target>
         <note>index: p 132</note>
       </trans-unit>
-      <trans-unit id="c7ab2a26f809">
-        <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un &lt;a href="https://dotnet.microsoft.com/download"&gt;SDK de .NET&lt;/a&gt; para los proyectos que abra, .NET 8 o posterior.&lt;/strong&gt; Los compila y ejecuta con él; sin uno, le dice lo que falta e instala uno en un paso en cuanto usted acepta. Su propio servidor de lenguaje, host de proyectos y depurador se ejecutan sobre el .NET que incluye, tenga lo que tenga el equipo.</target>
+      <trans-unit id="287131e9825c">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un SDK de .NET para los proyectos que abra, .NET 8 o posterior.&lt;/strong&gt; Los compila y ejecuta con él; sin uno, le indica cuál falta. Su propio servidor de lenguaje, host de proyectos y depurador se ejecutan sobre el .NET que incluye, tenga lo que tenga el equipo.</target>
         <note>index: li 1</note>
       </trans-unit>
-      <trans-unit id="897e68b4c3d4">
-        <source>&lt;strong&gt;&lt;a href="https://git-scm.com/downloads"&gt;Git&lt;/a&gt;&lt;/strong&gt;, for version control.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;&lt;a href="https://git-scm.com/downloads"&gt;Git&lt;/a&gt;&lt;/strong&gt;, para el control de versiones.</target>
+      <trans-unit id="ea64683cc393">
+        <source>&lt;strong&gt;Git&lt;/strong&gt;, for version control.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, para el control de versiones.</target>
         <note>index: li 2</note>
       </trans-unit>
-      <trans-unit id="f7793d50fb46">
-        <source>&lt;strong&gt;&lt;a href="https://nodejs.org/"&gt;Node.js&lt;/a&gt;&lt;/strong&gt;, or &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js 22.22.2 or later for TypeScript, 22.15 or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;&lt;a href="https://nodejs.org/"&gt;Node.js&lt;/a&gt;&lt;/strong&gt;, o &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; para una carpeta que lo use, para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles y YAML: Node.js 22.22.2 o posterior para TypeScript, 22.15 o posterior para YAML. C#, XAML, GDScript y los shaders funcionan sin ellos.</target>
+      <trans-unit id="d12dccd97231">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML: Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML. C#, XAML, GDScript and shaders do without them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, o Bun para una carpeta que lo use, para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles y YAML: Node.js &lt;data value="node.least.typescript"&gt;&lt;/data&gt; o posterior para TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; o posterior para YAML. C#, XAML, GDScript y los shaders funcionan sin ellos.</target>
         <note>index: li 3</note>
       </trans-unit>
       <trans-unit id="cc348cff5062">
@@ -2117,9 +2117,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Todavía no</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="4484dd3e1639">
-        <source>What a screen reader user still meets in 0.5.3. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lo que un usuario de lector de pantalla aún encuentra en la 0.5.3. Si algo más se le interpone, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;abra una incidencia&lt;/a&gt; indicando su sistema y su lector de pantalla.</target>
+      <trans-unit id="ca9e2c20359c">
+        <source>What a screen reader user still meets in 0.5.4. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lo que un usuario de lector de pantalla aún encuentra en la 0.5.4. Si algo más se le interpone, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;abra una incidencia&lt;/a&gt; indicando su sistema y su lector de pantalla.</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2537,9 +2537,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Un contenedor es un lugar más donde se ejecuta un servicio .NET. Passenger ejecuta los servicios de un archivo de Compose, de un Dockerfile o de una aplicación Aspire como uno solo, cada servicio .NET bajo su depurador, su Recarga activa y su generador de perfiles, sin nada que configurar aparte de los archivos que ya tiene, y Nueva solución los escribe para un servicio nuevo. Gratuito y de código abierto, en Windows, macOS y Linux.</target>
         <note>containers: p 2</note>
       </trans-unit>
-      <trans-unit id="4efb12d0f4b5">
-        <source>What's new in 0.5.3</source>
-        <target state="translated" state-qualifier="leveraged-mt">Novedades de la 0.5.3</target>
+      <trans-unit id="8f35fd494e48">
+        <source>What's new in 0.5.4</source>
+        <target state="translated" state-qualifier="leveraged-mt">Novedades de la 0.5.4</target>
         <note>containers: a 7 (and 4 more pages)</note>
       </trans-unit>
       <trans-unit id="1856076a1717">
@@ -3852,9 +3852,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Un juego de Godot perfilado en Passenger: un solo árbol de llamadas con el método de C# Forecast del invernadero y sus llamadas sobre las funciones de GDScript _process y grow de las plantas, cada una con su tiempo, y el GDScript abierto en su línea</target>
         <note>godot: img alt 8</note>
       </trans-unit>
-      <trans-unit id="eab7f5f1cc45">
-        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot 4.7 and 4.8's release candidate.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript funciona con cualquier Godot 4; C# necesita la compilación .NET de Godot. Passenger la encuentra mediante &lt;code&gt;GODOT&lt;/code&gt;, el PATH o sus aplicaciones, o donde la indique Configuración | Lenguajes y marcos | Godot, y está probado con Godot 4.7 y la versión candidata de la 4.8.</target>
+      <trans-unit id="3f3d1c555c64">
+        <source>&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript works with any Godot 4; C# needs Godot's .NET build. Passenger finds it from &lt;code&gt;GODOT&lt;/code&gt;, the PATH or your applications, or where Settings | Languages and Frameworks | Godot names it, and is tested on Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; and &lt;data value="godot.tested.1"&gt;&lt;/data&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Godot 4.&lt;/strong&gt; GDScript funciona con cualquier Godot 4; C# necesita la compilación .NET de Godot. Passenger la encuentra mediante &lt;code&gt;GODOT&lt;/code&gt;, el PATH o sus aplicaciones, o donde la indique Configuración | Lenguajes y marcos | Godot, y está probado con Godot &lt;data value="godot.tested.0"&gt;&lt;/data&gt; y &lt;data value="godot.tested.1"&gt;&lt;/data&gt;.</target>
         <note>godot: li 1</note>
       </trans-unit>
       <trans-unit id="efba7e573cea">
@@ -3862,15 +3862,10 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;La ventana Juego&lt;/strong&gt; requiere Godot 4.4 o posterior (4.5 o posterior en macOS), y con Wayland necesita XWayland; si no, el juego se dibuja en una ventana propia.</target>
         <note>godot: li 2</note>
       </trans-unit>
-      <trans-unit id="550179d12a06">
-        <source>&lt;strong&gt;GdUnit4 on Godot 4.8:&lt;/strong&gt; its tests that need the engine don't run yet, since GdUnit4's runner doesn't build there; each such test's details say why. They run on Godot 4.7.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;GdUnit4 en Godot 4.8:&lt;/strong&gt; sus pruebas que necesitan el motor aún no se ejecutan, porque el ejecutor de GdUnit4 no se compila allí; los detalles de cada una de esas pruebas dicen por qué. Se ejecutan en Godot 4.7.</target>
-        <note>godot: li 3</note>
-      </trans-unit>
       <trans-unit id="95e7fb073fbd">
         <source>&lt;strong&gt;A &lt;code&gt;.gdshaderinc&lt;/code&gt;&lt;/strong&gt; is checked on its own, as Godot's shader editor checks one.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un &lt;code&gt;.gdshaderinc&lt;/code&gt;&lt;/strong&gt; se comprueba por sí solo, como lo comprueba el editor de shaders de Godot.</target>
-        <note>godot: li 4</note>
+        <note>godot: li 3</note>
       </trans-unit>
       <trans-unit id="39e2a4739aa9">
         <source>Passenger is free and open source under the MIT license. It is not affiliated with the Godot Foundation.</source>
@@ -4137,9 +4132,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Un equipo de 64 bits Intel o Arm con escritorio, y:</target>
         <note>linux: p 2</note>
       </trans-unit>
-      <trans-unit id="7993c513eac0">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;Microsoft's Linux packages or install script&lt;/a&gt;, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un SDK de .NET para los proyectos que abra, .NET 8 o posterior&lt;/strong&gt;, desde &lt;a href="https://learn.microsoft.com/dotnet/core/install/linux"&gt;los paquetes para Linux o el script de instalación de Microsoft&lt;/a&gt;, con &lt;code&gt;dotnet&lt;/code&gt; en su PATH (o &lt;code&gt;DOTNET_ROOT&lt;/code&gt; indicando su carpeta). Passenger compila y ejecuta sus proyectos con él, y sin uno le dice lo que falta e instala uno en un paso en cuanto usted acepta. Su propio servidor de lenguaje, host de proyectos y depurador se ejecutan sobre el .NET que incluye.</target>
+      <trans-unit id="a6a7cb1ddf69">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from Microsoft's Linux packages or install script, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un SDK de .NET para los proyectos que abra, .NET 8 o posterior&lt;/strong&gt;, desde los paquetes para Linux o el script de instalación de Microsoft, con &lt;code&gt;dotnet&lt;/code&gt; en su PATH (o &lt;code&gt;DOTNET_ROOT&lt;/code&gt; indicando su carpeta). Passenger compila y ejecuta sus proyectos con él, y sin uno le indica cuál falta. Su propio servidor de lenguaje, host de proyectos y depurador se ejecutan sobre el .NET que incluye.</target>
         <note>linux: li 1</note>
       </trans-unit>
       <trans-unit id="a719c6853982">
@@ -4147,9 +4142,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Git&lt;/strong&gt;, las bibliotecas de X11 y fontconfig, y una fuente, que la mayoría de los escritorios ya tienen. Passenger incluye sus propias fuentes, Inter para la ventana y JetBrains Mono para el código, y dibuja los caracteres que les faltan (otras escrituras, muchos símbolos, emoji) con las fuentes que enumera fontconfig. En un escritorio Wayland, Passenger se ejecuta mediante XWayland.</target>
         <note>linux: li 2</note>
       </trans-unit>
-      <trans-unit id="c98b13f1cda4">
-        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML (22.22.2 or later for TypeScript, 22.15 or later for YAML). Your distribution's package may be older; &lt;a href="https://nodejs.org/en/download"&gt;nodejs.org&lt;/a&gt; has current ones, and Settings | Languages and Frameworks | Web can name the one to use.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, o &lt;a href="https://bun.sh/"&gt;Bun&lt;/a&gt; para una carpeta que lo use, solo para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles y YAML (22.22.2 o posterior para TypeScript, 22.15 o posterior para YAML). El paquete de su distribución puede ser más antiguo; &lt;a href="https://nodejs.org/en/download"&gt;nodejs.org&lt;/a&gt; tiene los actuales, y Configuración | Lenguajes y marcos | Web puede indicar cuál usar.</target>
+      <trans-unit id="54bd54e7efa5">
+        <source>&lt;strong&gt;Node.js&lt;/strong&gt;, or Bun for a folder that uses it, only for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML ( &lt;data value="node.least.typescript"&gt;&lt;/data&gt; or later for TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; or later for YAML). Your distribution's package may be older; Settings | Languages and Frameworks | Web can name the one to use.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Node.js&lt;/strong&gt;, o Bun para una carpeta que lo use, solo para JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles y YAML (&lt;data value="node.least.typescript"&gt;&lt;/data&gt; o posterior para TypeScript, &lt;data value="node.least.yaml.0"&gt;&lt;/data&gt; o posterior para YAML). El paquete de su distribución puede ser más antiguo; Configuración | Lenguajes y marcos | Web puede indicar cuál usar.</target>
         <note>linux: li 3</note>
       </trans-unit>
       <trans-unit id="21ee928a158c">
@@ -4262,9 +4257,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;No hay ninguna fuente instalada, o fontconfig no enumera ninguna:&lt;/strong&gt; &lt;code&gt;install.sh&lt;/code&gt; lo dice, con el comando que instala una en Ubuntu, Debian, Fedora, Arch, openSUSE y Alpine, y actualiza la caché de fontconfig (&lt;code&gt;fc-cache -f&lt;/code&gt;) donde no enumera ninguna de las fuentes instaladas. Passenger también lo dice al iniciarse, y mientras tanto dibuja con las fuentes que incluye.</target>
         <note>linux: li 7</note>
       </trans-unit>
-      <trans-unit id="06f6a2581ef4">
-        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project; Install .NET SDK… installs one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;C# tiene color pero no autocompletado ni errores:&lt;/strong&gt; el banner sobre la ventana dice por qué, casi siempre que ningún SDK de .NET instalado compila el proyecto; Instalar SDK de .NET… instala uno.</target>
+      <trans-unit id="d540d82790a1">
+        <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project, naming the one it needs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;C# tiene color pero no autocompletado ni errores:&lt;/strong&gt; el banner sobre la ventana dice por qué, casi siempre que ningún SDK de .NET instalado compila el proyecto, y nombra el que necesita.</target>
         <note>linux: li 8</note>
       </trans-unit>
       <trans-unit id="828686ef42ad">

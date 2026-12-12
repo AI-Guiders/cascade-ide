@@ -377,6 +377,13 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
         Server.ExtensionProblem is null && (await ExtensionAsync<Roslyn.Extension.LibraryFileHeld>(Roslyn.Extension.Handlers.LibraryHold,
             new Roslyn.Extension.LibraryFileGiven(DocumentUris.FromPath(path), entry, assembly), cancel).ConfigureAwait(false)).Held;
 
+    /// <summary>Has the server hold a library's source it reads where it lies (<see cref="MetadataAsSource.ReadInPlace"/>) as
+    /// Go to Declaration would, before the file is opened in it (<see cref="Roslyn.Extension.Handlers.LibrarySourceHold"/>).
+    /// False where the server holds it nowhere: it has no extension to ask, or no build it loaded names the file.</summary>
+    public async Task<bool> HoldLibrarySourceAsync(string path, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null && (await ExtensionAsync<Roslyn.Extension.LibraryFileHeld>(Roslyn.Extension.Handlers.LibrarySourceHold,
+            new Roslyn.Extension.LibrarySourceGiven(DocumentUris.FromPath(path)), cancel).ConfigureAwait(false)).Held;
+
     /// <summary>The server's own wording, in the language it speaks, of each title asked by its English
     /// (<see cref="Roslyn.Extension.Handlers.ServerWordings"/>).</summary>
     public Task<Roslyn.Extension.WordingsFound> WordingsAsync(IReadOnlyList<Roslyn.Extension.WordingAsked> asked, CancellationToken cancel = default) =>
@@ -1492,14 +1499,24 @@ public sealed class LspDocument : IDisposable
         return JsonMembers.Value(result, "tooltip")?.Clone();
     }
 
-    /// <summary>Roslyn's source of what analyzers report in a document from analysing its whole project, which it has with
-    /// solution-wide analysis on: in a large project it answers a change long after the document's own sources.</summary>
+    /// <summary>The source of what analyzers report in a document from analysing its whole project, which the server has
+    /// with solution-wide analysis on: Passenger's extension's, which runs only the analyzers that can report outside the
+    /// document they analyse; in a large project it answers a change long after the document's own sources.</summary>
+    public const string ProjectWideSource = Roslyn.Extension.ExtensionMethods.ProjectWideSource;
+
+    /// <summary>Roslyn's own source of <see cref="ProjectWideSource"/>'s diagnostics, which runs every analyzer over every file
+    /// of the project: pulled only from a server without the extension's.</summary>
     [IdentifierHome]
-    public const string ProjectWideSource = "NonLocal";
+    public const string ServerProjectWideSource = "NonLocal";
+
+    /// <summary>The source the server answers the project-wide part from (<see cref="DiagnosticPull.ProjectWide"/>): the
+    /// extension's, else Roslyn's own; null where it has neither.</summary>
+    private string? ProjectWideOf => Server.DiagnosticSources.Contains(ProjectWideSource) ? ProjectWideSource
+        : Server.DiagnosticSources.Contains(ServerProjectWideSource) ? ServerProjectWideSource : null;
 
     /// <summary>Whether the server has a source of the document's diagnostics that answers from its whole project's
     /// analysis (<see cref="DiagnosticPull.ProjectWide"/>).</summary>
-    public bool PullsProjectWide => !IsRazor && session is RoslynSession && Server.DiagnosticSources.Contains(ProjectWideSource);
+    public bool PullsProjectWide => !IsRazor && session is RoslynSession && ProjectWideOf is not null;
 
     /// <summary>Every diagnostic the server has for the document, pulled from each source it
     /// registered (a Razor file's from Razor's one, with its HTML's from the HTML server), and the version they are for;
@@ -1546,13 +1563,15 @@ public sealed class LspDocument : IDisposable
         // Counted before the pull is sent, so a change sent while it runs leaves the answer stale.
         long changes = Server.Changes;
         List<Diagnostic> all = [];
+        string? wide = ProjectWideOf;
         IReadOnlyList<string?> sources = IsRazor || session is not RoslynSession ? (part == DiagnosticPull.ProjectWide ? [] : [null])
-            : [.. Server.DiagnosticSources.Where(s => part == DiagnosticPull.All || (s == ProjectWideSource) == (part == DiagnosticPull.ProjectWide))];
+            : [.. Server.DiagnosticSources.Where(s => (s is not (ProjectWideSource or ServerProjectWideSource) || s == wide)
+                && (part == DiagnosticPull.All || (s == wide) == (part == DiagnosticPull.ProjectWide)))];
         // Gathered on the thread pool, so a file's thousands of warnings reach the caller as one list.
         foreach (string? source in sources)
         {
             // In its project's turn, the project-wide one: another under way would be the same whole analysis made twice.
-            SemaphoreSlim? turn = source == ProjectWideSource && session is RoslynSession roslyn && await ProjectAsync(cancel) is { } project
+            SemaphoreSlim? turn = source == wide && session is RoslynSession roslyn && await ProjectAsync(cancel) is { } project
                 ? await roslyn.ProjectWideTurnAsync(project, cancel)
                 : null;
             try

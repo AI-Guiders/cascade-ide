@@ -45,6 +45,17 @@ internal static class MauiApp
     /// on MAUI's packages at <paramref name="maui"/> where given, else at its workload's version.</summary>
     public static Task<(string Project, string? Unmade)> CreateMacCatalystHeadAsync(string folder, string? maui = null) => CreateHeadAsync(folder, MacCatalyst, maui);
 
+    /// <summary>An iOS head's first build for the simulator, made with its app before any simulator boots, as a start's
+    /// <c>dotnet build</c> would make it (<paramref name="options"/> added): the workload's compiling of the app's framework and
+    /// packages ahead of time, done once, so a start, booting its simulator beside its build, builds only what changed.</summary>
+    public static void FirstBuilt(string project, TimeSpan limit, params string[] options)
+    {
+        ChildResult built = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(
+            ChildProcesses.DotnetCommand(["build", project, "-nologo", "-nodeReuse:false", .. options], Path.GetDirectoryName(project)!), limit: limit)),
+            $"{Path.GetFileName(project)}'s first build for the simulator", limit);
+        Assert.True(built.Succeeded, $"{Path.GetFileName(project)} did not build for the simulator as it was made:\n{built.Output}{built.Error}");
+    }
+
     /// <summary>The app with <paramref name="framework"/> alone in place of the template's first framework and those its
     /// conditions add, on MAUI's packages at <paramref name="maui"/> where given (MauiVersion, which the workload's own
     /// stands for only where the project gives none), restored.</summary>
@@ -253,8 +264,10 @@ internal static class MauiApp
     {
         HotReloadOutcome? before = window.Debugger.LastApplied;
         // The apply waits for the program, which stops in its code: the IDE is quiet, as a settled wait asks, only once it went on.
-        Ui.Run(window, AppActions.ApplyHotReloadChanges, settle: stops.Length == 0);
+        Ui.Run(window, AppActions.ApplyHotReloadChanges, settle: false);
         int seen = window.Debugger.Session?.Stops ?? 0;
+        Assert.True(stops.Length > 0 || Ui.Pumped(() => window.Debugger.LastApplied != before, limit),
+            $"Hot Reload said nothing of {what}, the program {window.Debugger.Session?.State} at {Top(window)} after {window.Debugger.Session?.Stops - seen} stops: {Ui.Said(window)}{Ui.IdeLogTail()}");
         foreach ((int line, string method, string where) in stops)
         {
             Assert.True(Ui.Pumped(() => window.Debugger.Session is { State: DebugState.Paused } session && session.Stops > seen

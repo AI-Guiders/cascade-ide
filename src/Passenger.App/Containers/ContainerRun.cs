@@ -858,11 +858,11 @@ public static class ContainerPlans
         return written;
     }
 
-    /// <summary>Whether Compose takes YAML's <c>!override</c> tag (2.24 and later), which puts a list in place of the file's
-    /// rather than beside it.</summary>
+    /// <summary>Whether Compose takes YAML's <c>!override</c> tag (<see cref="SupportedVersions.Compose.Least"/> and later),
+    /// which puts a list in place of the file's rather than beside it.</summary>
     private static bool Overrides(string? composeVersion) =>
         composeVersion is { } said && Version.TryParse(new string([.. said.TrimStart('v').TakeWhile(c => char.IsAsciiDigit(c) || c == '.')]), out Version? version)
-        && version >= new Version(2, 24);
+        && version >= Version.Parse(SupportedVersions.Compose.Least);
 
     private static void WriteJson(string path, JsonObject json, bool overriding = false)
     {
@@ -1011,14 +1011,14 @@ public sealed record ServiceInContainer(ContainerReach Reach, DotnetProcess Prog
 public sealed record ServiceState(string Service, string State, string? Health, string Ports, string? Container, int? ExitCode)
 {
     /// <summary>Whether its container runs, its health then said beside its state.</summary>
-    public bool Runs => State.Equals("running", StringComparison.OrdinalIgnoreCase);
+    public bool Runs => State.Equals(ContainerStates.Running, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Running, and neither unhealthy nor still starting its health check where it has one.</summary>
     public bool IsUp => Runs && !(Health is { } health
-        && (health.Equals("unhealthy", StringComparison.OrdinalIgnoreCase) || health.Equals("starting", StringComparison.OrdinalIgnoreCase)));
+        && (HealthStates.IsUnhealthy(health) || health.Equals(HealthStates.Starting, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>Whether its container runs no more: it exited, or is dead.</summary>
-    public bool HasEnded => State.Equals("exited", StringComparison.OrdinalIgnoreCase) || State.Equals("dead", StringComparison.OrdinalIgnoreCase);
+    public bool HasEnded => State.Equals(ContainerStates.Exited, StringComparison.OrdinalIgnoreCase) || State.Equals(ContainerStates.Dead, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>A container configuration running, a run of services (<see cref="ServiceRun"/>) whose services run in containers:
@@ -1585,7 +1585,7 @@ public sealed class ContainerRun(ContainerPlan plan, ContainerEngine engine, Con
         {
             await Task.WhenAll(restarts.ToArray()).WaitAsync(stop.Token);
         }
-        return (await StatesAsync(stop.Token)).Any(s => s.State is "running" or "restarting" or "created" or "paused");
+        return (await StatesAsync(stop.Token)).Any(s => s.State is ContainerStates.Running or ContainerStates.Restarting or ContainerStates.Created or ContainerStates.Paused);
     }
 
     /// <summary>The <c>docker compose logs -f</c> words that follow every service's output again from <paramref name="since"/>

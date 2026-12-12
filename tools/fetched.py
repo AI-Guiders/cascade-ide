@@ -1,15 +1,15 @@
 """What the recipes reading another project's files share: Godot's commit, which the GDScript port and its tables are read
-from, and a file fetched once into artifacts/ and kept, written whole or not at all, so a fetch cut short leaves nothing
-a later run trusts. A recipe runs `python3 -I`, which leaves its own folder off the path, so each loads this file by its
-path, as tools/unicode-widths.py loads tools/unicode.py."""
+from, a file fetched once into artifacts/ and kept, written whole or not at all, so a fetch cut short leaves nothing
+a later run trusts, and a request's whole answer as it stands now, kept nowhere. A recipe runs `python3 -I`, which leaves
+its own folder off the path, so each loads this file by its path, as tools/unicode-widths.py loads tools/unicode.py."""
 import os
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Godot 4.8 RC 2's commit (godotengine/godot-builds names it), the one GDScript's analyzer and Godot's shader checker
+# Godot 4.8's release commit (its 4.8-stable tag), the one GDScript's analyzer and Godot's shader checker
 # are ported from: its renames, shader types and default theme are read there too.
-GODOT_COMMIT = "5ba7e0ac415f3c73859c42241a0c4c174f7d29a1"
+GODOT_COMMIT = "6b1d9928daae3867beddb1110a99468b4b09cf34"
 
 
 def cached(url, path):
@@ -36,3 +36,9 @@ def godot(path, at=GODOT_COMMIT):
     url = f"https://raw.githubusercontent.com/godotengine/godot/{at}/{path}"
     return text(url, os.path.join(ROOT, "artifacts", "godot-source", at, *path.split("/")))
 
+
+def answer(url, headers=None, body=None, timeout=60):
+    """The whole body of url's answer now, read to its end (a POST where body is given), never kept: a registry's newest."""
+    request = urllib.request.Request(url, data=body, headers=dict(headers or {}))
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.read()

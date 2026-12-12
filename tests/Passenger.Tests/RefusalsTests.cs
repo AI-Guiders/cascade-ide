@@ -134,6 +134,28 @@ public sealed class RefusalsTests
         Assert.Matches(other, "Not debugging");
     }
 
+    /// <summary>Why a folder has no C# language server is said in one wording wherever something greys or is refused for
+    /// want of one: <see cref="ProjectSession.WhyNoCSharp"/>, the folder untrusted or having none, the only code naming
+    /// Refusals.NoCSharp; no other words say whole that none runs or that it is not running (#2997).</summary>
+    [Fact]
+    public void Why_a_folder_has_no_CSharp_server_is_said_in_one_wording()
+    {
+        List<string> found = [.. Sources().Where(s => s.Relative != "src/Passenger.App/ProjectSession.cs")
+            .SelectMany(s => s.Tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<MemberAccessExpressionSyntax>()
+                .Where(named => named.Name.Identifier.ValueText == nameof(Refusals.NoCSharp) && named.Expression.ToString().EndsWith("Refusals", StringComparison.Ordinal))
+                .Select(named => $"{s.Relative}:{named.GetLocation().GetLineSpan().StartLinePosition.Line + 1}"))];
+        Regex other = new(@"(?i)^(?:the )?C# language server is not running$|^no C# language server runs\b");
+        string root = Debugging.Helpers.Debuggees.Root;
+        found.AddRange(Directory.EnumerateFiles(Path.Combine(root, "src"), "*.resx", SearchOption.AllDirectories)
+            .Where(file => Path.GetFileName(file).Count(c => c == '.') == 1)
+            .SelectMany(file => System.Xml.Linq.XDocument.Load(file).Root!.Elements("data")
+                .Where(data => other.IsMatch((string?)data.Element("value") ?? string.Empty)
+                    && !(Path.GetFileName(file) == "Refusals.resx" && (string?)data.Attribute("name") is nameof(Refusals.NoCSharp) or nameof(Refusals.CSharpNotRunning)))
+                .Select(data => $"{Path.GetRelativePath(root, file).Replace('\\', '/')}: {(string?)data.Attribute("name")} \"{(string?)data.Element("value")}\"")));
+        Assert.True(found.Count == 0, $"{found.Count} places say a folder has no C# language server apart from ProjectSession.WhyNoCSharp, so one state reads "
+            + $"differently where the map, an inspection or an agent's tool is refused: say it through WhyNoCSharp, or the server's own state:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A container action refused reads whole in the person's language: in the pseudo-locale, which says each of a
     /// resource's words otherwise, no action or kind the engine's command names stands in it as English (#2722).</summary>
     [Fact]
@@ -154,6 +176,74 @@ public sealed class RefusalsTests
         string[] found = [.. said.Where(words => english.IsMatch(words))];
         Assert.True(said.Count > actions.Length && found.Length == 0, $"{found.Length} container refusals say the engine's English word in the pseudo-locale, so a person "
             + $"reads it in English inside their own language's sentence: {string.Join("; ", found)}");
+    }
+
+    /// <summary>The places whose pages offer the program they are the home of, any page of theirs counting as its download.</summary>
+    private static readonly HashSet<string> SoftwareHomes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "dotnet.microsoft.com", "visualstudio.microsoft.com", "nodejs.org", "bun.sh", "deno.com", "pnpm.io", "yarnpkg.com", "rustup.rs",
+        "git-scm.com", "docker.com", "www.docker.com", "desktop.docker.com", "godotengine.org", "developer.apple.com", "developer.android.com",
+        "adoptium.net", "java.com", "www.java.com", "python.org", "www.python.org", "unity.com",
+    };
+
+    /// <summary>The addresses a page of downloads may begin with that Passenger reads as data, never offering a program, each
+    /// with why.</summary>
+    private static readonly (string Address, string Why)[] DataAddresses =
+    [
+        ("https://msdl.microsoft.com/download/symbols", "Microsoft's symbol server, whose PDBs the debugger reads as data (SymbolKey)"),
+        ("https://symbols.nuget.org/download/symbols", "NuGet's symbol server, whose PDBs the debugger reads as data (SymbolKey)"),
+    ];
+
+    /// <summary>The places of the repository whose words reach a person: the app's sources, the site's pages and their words
+    /// in every language, and the README.</summary>
+    private static readonly string[] Shown = ["src", "site-src", "tools/site-words", "README.md"];
+
+    /// <summary>The folders of src whose files Passenger carries as their makers wrote them, read as data, with why.</summary>
+    private static readonly (string Folder, string Why)[] CarriedAsWritten =
+    [
+        ("src/Passenger.Lsp/WebServers/schemas/", "the JSON schemas the web servers read, their makers' documentation kept whole (CarriedSchemasTests)"),
+    ];
+
+    /// <summary>No link to or download of software Passenger doesn't make: where an SDK or program is missing, Passenger
+    /// names it and the version needed, never an install, a download or a download page's link. No address in the app's
+    /// sources, the site's or the README (<see cref="Shown"/>: code, words in every language, markup, build files) reads as
+    /// such a page, by its words or its place (<see cref="SoftwareHomes"/>), but Passenger's own (its repository, its site)
+    /// and the data it reads (<see cref="DataAddresses"/>), so a changed line cannot point a person elsewhere (#3000).</summary>
+    [Fact]
+    public void No_source_links_to_or_offers_a_download_of_software_Passenger_does_not_make()
+    {
+        Regex address = new(@"https?://[^\s""'<>()\[\]{}`\\]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        Regex download = new(@"download|install|setup|/releases(?:/|$)|get-?started|getting-started", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        Regex own = new(@"^https?://(?:(?:www\.)?passenger-ide\.net|github\.com/Zaneris/passenger|api\.github\.com/repos/Zaneris/passenger)(?:[/?#]|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        string root = Debugging.Helpers.Debuggees.Root;
+        List<string> found = [];
+        IEnumerable<string> files = Shown.Select(place => Path.Combine(root, place))
+            .SelectMany(place => File.Exists(place) ? (IEnumerable<string>)[place] : Directory.EnumerateFiles(place, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal));
+        foreach (string file in files)
+        {
+            string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+            if (relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal) || relative.Contains("/node_modules/", StringComparison.Ordinal)
+                || relative.Contains("/.astro/", StringComparison.Ordinal) || CarriedAsWritten.Any(c => relative.StartsWith(c.Folder, StringComparison.Ordinal)) || File.ReadAllBytes(file) is var bytes && bytes.Contains((byte)0))
+            {
+                continue;
+            }
+            string[] lines = File.ReadAllLines(file);
+            for (int line = 0; line < lines.Length; line++)
+            {
+                foreach (Match link in address.Matches(lines[line]))
+                {
+                    string named = link.Value.TrimEnd('.', ',', ';', ':');
+                    bool home = Uri.TryCreate(named, UriKind.Absolute, out Uri? uri) && SoftwareHomes.Contains(uri.Host);
+                    if ((home || download.IsMatch(named)) && !own.IsMatch(named) && !DataAddresses.Any(d => named.StartsWith(d.Address, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        found.Add($"{relative}:{line + 1}: {named}");
+                    }
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"{found.Count} addresses a person reads lead to a download, release or install page of a program Passenger does not make, which a "
+            + $"changed line could point anywhere: name what is missing instead, or list a data endpoint with why:\n{string.Join("\n", found)}");
+        Assert.Matches(download, "https://dotnet.microsoft.com/download/dotnet/10.0");
     }
 
     /// <summary>The App's source files, by their paths from the repository's root, each read as C#.</summary>
