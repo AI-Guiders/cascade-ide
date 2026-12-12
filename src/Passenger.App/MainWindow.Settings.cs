@@ -51,6 +51,13 @@ public partial class MainWindow
         {
             Menus = OperatingSystem.IsMacOS() ? [] : [new MenuPlace("File", 3, 0)],
         });
+        Dock.CockpitDismissed += (_, _) =>
+        {
+            if (settings.Topology == WorkspaceTopology.Cockpit)
+            {
+                ApplySettings(settings with { Topology = WorkspaceTopology.Compact });
+            }
+        };
     }
 
     /// <summary>The window a person uses follows the settings kept in its <see cref="StateFolder"/>, which every other
@@ -265,6 +272,7 @@ public partial class MainWindow
         session.Debug.JustMyCode = next.JustMyCode;
         session.Debug.CallsASecond = next.RecordedCallsASecond;
         session.Debug.SetRecording(next.RecordCalls);
+        Dock.Topology = next.Topology;
     }
 
     /// <summary>The language kept last said to be one no installed face draws, by its tag.</summary>

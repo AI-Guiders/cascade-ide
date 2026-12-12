@@ -168,7 +168,7 @@ internal sealed class ToolPane : DockPanel
                 host.ToggleMaximize(window);
                 e.Handled = true;
             }
-            else if (Floating is { } own)
+            else if ((Floating ?? Cockpit) is { } own)
             {
                 own.BeginMoveDrag(e);
             }
@@ -244,6 +244,22 @@ internal sealed class ToolPane : DockPanel
 
     /// <summary>The window of its own it stands in, floating or windowed, if any: its header then moves that window.</summary>
     public Window? Floating { get; init; }
+
+    /// <summary>The <c>(P)</c> or <c>(M)</c> cockpit host window it stands in, if any: persistent <c>OneOf</c> stack with
+    /// no hide/close buttons or drag-out to <c>MainWindow</c>.</summary>
+    public Window? Cockpit
+    {
+        get;
+        init
+        {
+            field = value;
+            if (value is not null)
+            {
+                hide.IsVisible = false;
+                close.IsVisible = false;
+            }
+        }
+    }
 
     /// <summary>The least its header holds, Options and its title's few letters, every other part gone whole: known once it
     /// has been laid out.</summary>
@@ -452,7 +468,10 @@ internal sealed class ToolPane : DockPanel
             {
                 host.Show(window.Id);
             }
-            host.Drag.Begin(window, e, tab);
+            if (Cockpit is null)
+            {
+                host.Drag.Begin(window, e, tab);
+            }
             e.Handled = true;
         };
         tab.PointerMoved += (_, e) => host.Drag.Continue(e);

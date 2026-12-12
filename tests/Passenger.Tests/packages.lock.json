@@ -58,6 +58,14 @@
           "xunit.v3.mtp-v1": "[3.2.2]"
         }
       },
+      "AIGuiders.Platform.Modeling.Gdl.Presentation": {
+        "type": "Transitive",
+        "resolved": "0.1.0",
+        "contentHash": "zR8dIcIJ2nmqCnsQHXVNsXNP3+f48dj9SxwXhRC3O0BGb1+yOCFBilxJTdkhM0dg59ZGJvF+of+wYZFblHTxZQ==",
+        "dependencies": {
+          "FSharp.Core": "10.1.401"
+        }
+      },
       "Apache.Arrow": {
         "type": "Transitive",
         "resolved": "23.0.0",
@@ -215,6 +223,11 @@
         "type": "Transitive",
         "resolved": "4.3.2",
         "contentHash": "KY0fc/ho0FMUbHxjGdcwtJbtXTxqNnfOihuz9Pkd4uzsOSsAYmU7q6IpFSpW+ORZHH71SkUtcTmVmp2ujVVA1g=="
+      },
+      "FSharp.Core": {
+        "type": "Transitive",
+        "resolved": "11.0.101",
+        "contentHash": "XL1wfb0gujXAtnJfO7rYfxKgwufCiT8aOKqGoqKB83oxRAZ9+yiNWXinHO4x9StYuunTl/AH8eERc0hv7UXJVQ=="
       },
       "Google.Api.Gax": {
         "type": "Transitive",
@@ -814,6 +827,9 @@
       "Passenger": {
         "type": "Project",
         "dependencies": {
+          "AIGuiders.Platform.Execution.Presentation.Binding": "[0.32.2, )",
+          "AIGuiders.Platform.IntermediateRepresentation.Presentation": "[0.32.2, )",
+          "AIGuiders.Platform.Notations.Presentation.Topology": "[0.32.2, )",
           "AWSSDK.DynamoDBv2": "[4.1.0.4, )",
           "AWSSDK.RDS": "[4.1.2.1, )",
           "AWSSDK.Redshift": "[4.1.1.1, )",
@@ -968,6 +984,34 @@
           "Passenger.Core": "[0.5.3, )",
           "Passenger.Packages": "[0.5.3, )",
           "Passenger.Text": "[0.5.3, )"
+        }
+      },
+      "AIGuiders.Platform.Execution.Presentation.Binding": {
+        "type": "CentralTransitive",
+        "requested": "[0.32.2, )",
+        "resolved": "0.32.2",
+        "contentHash": "Y1q7Zwjzh7dtGyoQ5dfAdGYuVKhDu2yV+/0lgvHwUrNYfk3hYWgb7gIQW+R/2NwogtJQrrTfm3EalXSqwnKy6Q==",
+        "dependencies": {
+          "AIGuiders.Platform.IntermediateRepresentation.Presentation": "0.32.2"
+        }
+      },
+      "AIGuiders.Platform.IntermediateRepresentation.Presentation": {
+        "type": "CentralTransitive",
+        "requested": "[0.32.2, )",
+        "resolved": "0.32.2",
+        "contentHash": "wruLmKvoxMC5+1ObTiqNOBZ2MQczL9oJxGnpqUCQtA4DeIN0DvUVH0Pwa4m0HlU7UjzRa5NSLAcn270+0lffDg==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Gdl.Presentation": "0.1.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Notations.Presentation.Topology": {
+        "type": "CentralTransitive",
+        "requested": "[0.32.2, )",
+        "resolved": "0.32.2",
+        "contentHash": "iVN61RSqrznZMUAkrcsnHsHm/gcxGVsB5+o5AToRWdnxUCljzlx8memhtJ05YL5zHM97MDgdDYs8ZVUS7K/SQA==",
+        "dependencies": {
+          "AIGuiders.Platform.IntermediateRepresentation.Presentation": "0.32.2"
         }
       },
       "Avalonia": {

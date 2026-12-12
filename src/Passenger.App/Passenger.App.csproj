@@ -123,6 +123,10 @@
     <PackageReference Include="Svg.Skia" />
     <!-- The Windows install's hooks: what its installer and uninstaller ask of Passenger.exe (Installation.cs). -->
     <PackageReference Include="Velopack" />
+    <!-- Presentation topology IR, notation parser and display binding for multi-window (P)(F)(M) layout. -->
+    <PackageReference Include="AIGuiders.Platform.IntermediateRepresentation.Presentation" />
+    <PackageReference Include="AIGuiders.Platform.Notations.Presentation.Topology" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Presentation.Binding" />
   </ItemGroup>
 
   <ItemGroup>

@@ -83,6 +83,11 @@ public static class Declared
         new(D.LayoutPage, SettingsWords.WideLayoutLabel, SettingsWords.WideLayoutWords,
             SettingsWords.WideLayoutNote(Docking.DockHost.WideFrom, Docking.DockHost.WideUntil)));
 
+    public static readonly ChoiceSetting<WorkspaceTopology> Topology = new(s => s.Topology, (s, v) => s with { Topology = v },
+        [(WorkspaceTopology.Compact, SettingsWords.TopologyCompactChoice), (WorkspaceTopology.Cockpit, SettingsWords.TopologyCockpitChoice)],
+        new(D.LayoutPage, SettingsWords.TopologyLabel, SettingsWords.TopologyWords,
+            SettingsWords.TopologyNote));
+
     public static readonly ThemedChoiceSetting<FindResults> FindResults = new(s => s.FindResults, s => s.FindResultsIn(), (s, v) => s with { FindResults = v },
         [(Passenger.App.FindResults.Popup, SettingsWords.FindResultsPopupChoice), (Passenger.App.FindResults.FindWindow, SettingsWords.FindResultsFindWindowChoice)],
         new(D.LayoutPage, SettingsWords.FindResultsLabel, SettingsWords.FindResultsWords,

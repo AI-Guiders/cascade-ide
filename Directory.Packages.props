@@ -200,6 +200,10 @@
     <PackageVersion Include="Microsoft.TestPlatform.TranslationLayer" Version="18.12.0" />
     <!-- The Windows install's hooks, at the version of the vpk tool that packs it (dotnet-tools.json). -->
     <PackageVersion Include="Velopack" Version="1.2.161" />
+    <!-- CascadeIDE presentation topology IR, notation parser and display binding (GUIDERS-ADR-0058). -->
+    <PackageVersion Include="AIGuiders.Platform.IntermediateRepresentation.Presentation" Version="0.32.2" />
+    <PackageVersion Include="AIGuiders.Platform.Notations.Presentation.Topology" Version="0.32.2" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Presentation.Binding" Version="0.32.2" />
   </ItemGroup>
   <!-- The project host (Passenger.Host): MSBuild compiled against at the oldest an SDK it may load carries (8.0.4xx's
        17.11), never copied, and MSBuildLocator at the version Roslyn's own build host uses. -->

@@ -152,6 +152,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Diseño amplio</target>
         <note>Settings row label: WideLayout.</note>
       </trans-unit>
+      <trans-unit id="TopologyLabel">
+        <source>Window topology</source>
+        <target state="translated" state-qualifier="leveraged-mt">Topología de ventanas</target>
+        <note>Settings row label: Topology.</note>
+      </trans-unit>
       <trans-unit id="FindResultsLabel">
         <source>Find in Files results</source>
         <target state="translated" state-qualifier="leveraged-mt">Resultados de Buscar en archivos</target>
@@ -1222,6 +1227,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Las ventanas de herramientas izquierdas y derechas ocupan toda la altura de la ventana, con las inferiores entre ellas, para que las listas de los lados muestren más. Cuando la ventana es ancha, toma este diseño mientras sea más de {from, number} veces más ancha que alta, como en una pantalla ultrapanorámica, y vuelve al otro cuando sea menos de {until, number} veces más ancha, así que media pantalla ultrapanorámica conserva el otro. Cada diseño conserva sus propios tamaños.</target>
         <note>Settings row note: WideLayout; {from} and {until} are the window's width over its height.</note>
       </trans-unit>
+      <trans-unit id="TopologyNote">
+        <source>Compact keeps every tool window docked inside one window. Cockpit opens three windows across available screens: primary tools on the left, the editor alone in the center, and secondary tools on the right.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Compacto mantiene todas las ventanas de herramientas acopladas dentro de una ventana. Cabina abre tres ventanas entre las pantallas disponibles: herramientas principales a la izquierda, el editor solo en el centro y herramientas secundarias a la derecha.</target>
+        <note>Settings row note: Topology.</note>
+      </trans-unit>
       <trans-unit id="ConfirmBeforeClosingNote">
         <source>Whether Passenger asks you before it quits ({quit} or closing its last window) or before any of its windows closes. The question's Don't ask again sets this back to Never.</source>
         <target state="translated" state-qualifier="leveraged-mt">Si Passenger le pregunta antes de salir ({quit} o al cerrar su última ventana) o antes de cerrar cualquiera de sus ventanas. No volver a preguntar de la pregunta vuelve a ponerla en Nunca.</target>
@@ -1456,6 +1466,11 @@
         <source>wide widescreen ultrawide layout full height tall side tool windows sidebars bottom panel between aspect ratio arrangement</source>
         <target state="translated" state-qualifier="leveraged-mt">ancho panorámico ultrapanorámico diseño altura completa lateral ventanas de herramientas panel inferior relación de aspecto disposición</target>
         <note>Settings' search: the words that find the row “Wide layout”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="TopologyWords">
+        <source>topology cockpit compact windows multi-window monitors screens pfd forward mfd layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">topología cabina compacto ventanas múltiples pantallas monitores pfd forward mfd diseño disposición</target>
+        <note>Settings' search: the words that find the row “Window topology”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FindResultsWords">
         <source>find in files search results matches occurrences find window docked keep kept popup tool window layout arrangement</source>
@@ -2206,6 +2221,16 @@
         <source>Never</source>
         <target state="translated" state-qualifier="leveraged-mt">Nunca</target>
         <note>Settings | Wide layout: the name of the choice Never.</note>
+      </trans-unit>
+      <trans-unit id="TopologyCompactChoice">
+        <source>Compact (one window)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Compacto (una ventana)</target>
+        <note>Settings | Window topology: the name of the choice Compact.</note>
+      </trans-unit>
+      <trans-unit id="TopologyCockpitChoice">
+        <source>Cockpit (three windows)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cabina (tres ventanas)</target>
+        <note>Settings | Window topology: the name of the choice Cockpit.</note>
       </trans-unit>
       <trans-unit id="FindResultsPopupChoice">
         <source>In its popup</source>

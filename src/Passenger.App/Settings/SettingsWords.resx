@@ -132,6 +132,10 @@
     <value>Wide layout</value>
     <comment>Settings row label: WideLayout.</comment>
   </data>
+  <data name="TopologyLabel" xml:space="preserve">
+    <value>Window topology</value>
+    <comment>Settings row label: Topology.</comment>
+  </data>
   <data name="FindResultsLabel" xml:space="preserve">
     <value>Find in Files results</value>
     <comment>Settings row label: FindResults.</comment>
@@ -988,6 +992,10 @@
     <value>The left and right tool windows run the window's whole height, the bottom ones between them, so the lists at the sides show more. Once the window is wide, it takes this layout while it is more than {from, number} times as wide as it is high, as on an ultrawide screen, and goes back once it is less than {until, number} times as wide, so half an ultrawide screen keeps the other. Each layout keeps its own sizes.</value>
     <comment>Settings row note: WideLayout; {from} and {until} are the window's width over its height.</comment>
   </data>
+  <data name="TopologyNote" xml:space="preserve">
+    <value>Compact keeps every tool window docked inside one window. Cockpit opens three windows across available screens: primary tools on the left, the editor alone in the center, and secondary tools on the right.</value>
+    <comment>Settings row note: Topology.</comment>
+  </data>
   <data name="ConfirmBeforeClosingNote" xml:space="preserve">
     <value>Whether Passenger asks you before it quits ({quit} or closing its last window) or before any of its windows closes. The question's Don't ask again sets this back to Never.</value>
     <comment>Settings row note: ConfirmBeforeClosing; {quit} is the menu item that quits (Quit Passenger on macOS) or where it is (File | Exit elsewhere).</comment>
@@ -1175,6 +1183,10 @@
   <data name="WideLayoutWords" xml:space="preserve">
     <value>wide widescreen ultrawide layout full height tall side tool windows sidebars bottom panel between aspect ratio arrangement</value>
     <comment>Settings' search: the words that find the row “Wide layout”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="TopologyWords" xml:space="preserve">
+    <value>topology cockpit compact windows multi-window monitors screens pfd forward mfd layout arrangement</value>
+    <comment>Settings' search: the words that find the row “Window topology”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="FindResultsWords" xml:space="preserve">
     <value>find in files search results matches occurrences find window docked keep kept popup tool window layout arrangement</value>
@@ -1775,6 +1787,14 @@
   <data name="WideLayoutNeverChoice" xml:space="preserve">
     <value>Never</value>
     <comment>Settings | Wide layout: the name of the choice Never.</comment>
+  </data>
+  <data name="TopologyCompactChoice" xml:space="preserve">
+    <value>Compact (one window)</value>
+    <comment>Settings | Window topology: the name of the choice Compact.</comment>
+  </data>
+  <data name="TopologyCockpitChoice" xml:space="preserve">
+    <value>Cockpit (three windows)</value>
+    <comment>Settings | Window topology: the name of the choice Cockpit.</comment>
   </data>
   <data name="FindResultsPopupChoice" xml:space="preserve">
     <value>In its popup</value>

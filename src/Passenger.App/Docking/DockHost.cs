@@ -1,4 +1,5 @@
 using System.Globalization;
+using AIGuiders.Platform.Modeling.Gdl.Presentation;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -96,6 +97,15 @@ public sealed class DockHost : Grid
 
     /// <summary>The IDE's window the frame is in, once it is.</summary>
     private Window? host;
+
+    private readonly Dictionary<AttentionDisplayRole, CockpitHostWindow> cockpits = [];
+    private readonly TabsInSight pfdSight = new();
+    private readonly TabsInSight mfdSight = new();
+    private WorkspaceTopology topology = WorkspaceTopology.Compact;
+    private PixelRect? pfdBounds;
+    private PixelRect? mfdBounds;
+    private ToolWindow? activePfd;
+    private ToolWindow? activeMfd;
 
     private readonly DockDrag drag;
 
@@ -259,7 +269,11 @@ public sealed class DockHost : Grid
         if (host is null && TopLevel.GetTopLevel(this) is Window window)
         {
             host = window;
-            host.Closed += (_, _) => CloseFloats();
+            host.Closed += (_, _) =>
+            {
+                CloseFloats();
+                CloseCockpits();
+            };
             // The keys gone anywhere in the IDE's window but the window over the editors and the edges' tabs put it away.
             host.AddHandler(GotFocusEvent, (_, e) =>
             {
@@ -268,6 +282,11 @@ public sealed class DockHost : Grid
                     Hide(peeked.Id);
                 }
             }, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+            if (topology == WorkspaceTopology.Cockpit)
+            {
+                EnsureCockpits();
+                Layout();
+            }
         }
     }
 
@@ -340,6 +359,116 @@ public sealed class DockHost : Grid
                 Layout();
             }
         }
+    }
+
+    /// <summary>The topology wire active for the window: <c>single</c> in Compact, <c>(P)(F)(M)</c> in Cockpit.</summary>
+    public WorkspaceTopology Topology
+    {
+        get => topology;
+        set
+        {
+            if (value == topology)
+            {
+                return;
+            }
+            topology = value;
+            if (topology == WorkspaceTopology.Cockpit)
+            {
+                EnsureCockpits();
+            }
+            else
+            {
+                CloseCockpits();
+            }
+            Layout();
+        }
+    }
+
+    /// <summary>Whether the window is currently arranged as a 3-window <c>(P)(F)(M)</c> cockpit.</summary>
+    public bool IsCockpit => topology == WorkspaceTopology.Cockpit;
+
+    /// <summary>Open <c>(P)</c> and <c>(M)</c> cockpit windows while in <see cref="WorkspaceTopology.Cockpit"/>.</summary>
+    public IReadOnlyList<IdeWindow> CockpitWindows => [.. cockpits.Values];
+
+    private static AttentionDisplayRole CockpitRoleOf(ToolAnchor anchor) => anchor switch
+    {
+        ToolAnchor.LeftTop or ToolAnchor.LeftBottom => AttentionDisplayRole.Pfd,
+        _ => AttentionDisplayRole.Mfd,
+    };
+
+    public event EventHandler? CockpitDismissed;
+
+    private List<ToolWindow> CockpitStack(AttentionDisplayRole role) =>
+        [.. OnStripes.Where(w => w.Mode == ToolMode.Docked && CockpitRoleOf(w.Anchor) == role).OrderBy(w => w.Anchor).ThenBy(w => w.Order)];
+
+    private void EnsureCockpits()
+    {
+        if (host is null || cockpits.Count == 2)
+        {
+            return;
+        }
+        CockpitPlacement placement = CockpitTopology.Resolve(host.Screens.All);
+        EnsureCockpit(AttentionDisplayRole.Pfd, pfdBounds, placement.Pfd);
+        EnsureCockpit(AttentionDisplayRole.Mfd, mfdBounds, placement.Mfd);
+        pfdSight.Forget();
+        mfdSight.Forget();
+    }
+
+    private void EnsureCockpit(
+        AttentionDisplayRole role,
+        PixelRect? kept,
+        CockpitFrame frame)
+    {
+        if (cockpits.ContainsKey(role))
+        {
+            return;
+        }
+        CockpitHostWindow created = new(this, role, kept, frame);
+        created.Dismissed += (_, _) => CockpitClosed(role, created);
+        cockpits[role] = created;
+        WindowOpened?.Invoke(this, created);
+        created.Show();
+    }
+
+    private void CloseCockpits()
+    {
+        foreach ((AttentionDisplayRole role, CockpitHostWindow open) in cockpits.ToList())
+        {
+            if (open.IsVisible)
+            {
+                if (role == AttentionDisplayRole.Pfd)
+                {
+                    pfdBounds = open.Placement;
+                }
+                else
+                {
+                    mfdBounds = open.Placement;
+                }
+                open.CloseQuietly();
+            }
+        }
+        cockpits.Clear();
+    }
+
+    private void CockpitClosed(AttentionDisplayRole role, CockpitHostWindow closed)
+    {
+        if (!cockpits.Remove(role))
+        {
+            return;
+        }
+        if (role == AttentionDisplayRole.Pfd)
+        {
+            pfdBounds = closed.Placement;
+        }
+        else
+        {
+            mfdBounds = closed.Placement;
+        }
+        if (closed.ShutDown)
+        {
+            return;
+        }
+        CockpitDismissed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Where a window shown as an editor tab (<see cref="ToolMode.Editor"/>) goes: Show opens its tab among the
@@ -743,6 +872,18 @@ public sealed class DockHost : Grid
             // Shown in its place, a window over the editors docks there.
             PeekAt(null);
         }
+        if (topology == WorkspaceTopology.Cockpit && window.Mode == ToolMode.Docked)
+        {
+            AttentionDisplayRole role = CockpitRoleOf(window.Anchor);
+            if (role == AttentionDisplayRole.Pfd)
+            {
+                activePfd = window;
+            }
+            else
+            {
+                activeMfd = window;
+            }
+        }
         if (window.Mode == ToolMode.Docked)
         {
             foreach (ToolWindow other in windows.Where(w => w.Anchor == window.Anchor && w != window && w.Mode == ToolMode.Docked))
@@ -762,6 +903,11 @@ public sealed class DockHost : Grid
         }
         Layout();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
+        if (topology == WorkspaceTopology.Cockpit && window.Mode == ToolMode.Docked && forward
+            && cockpits.TryGetValue(CockpitRoleOf(window.Anchor), out CockpitHostWindow? target))
+        {
+            target.Activate();
+        }
         if (forward && window.TakesKeysAsShown && !AgentAsks.Inputting)
         {
             // A view just put in its place joins the window as the window is laid out.
@@ -806,7 +952,7 @@ public sealed class DockHost : Grid
 
     /// <summary>Whether a window would open over the editors rather than in its place: titled tabs name the windows, it
     /// docks, and no window of its place stands open there.</summary>
-    private bool PeeksAt(ToolWindow window) => titledTabs && window is { Mode: ToolMode.Docked, Unserved: null } && panes[window.Anchor].Window is null;
+    private bool PeeksAt(ToolWindow window) => topology != WorkspaceTopology.Cockpit && titledTabs && window is { Mode: ToolMode.Docked, Unserved: null } && panes[window.Anchor].Window is null;
 
     /// <summary>Opens a window whose place stands hidden over the editors beside its edge, as large as its area, until the
     /// keys or a press go elsewhere in the IDE's window, Escape or Hide puts it away, or its edge tab is clicked again; its
@@ -1317,7 +1463,18 @@ public sealed class DockHost : Grid
         {
             placed.TryAdd(id, other);
         }
-        return new DockLayout { Windows = placed, LeftWidth = left, RightWidth = right, BottomHeight = bottom, Wide = wideSizes };
+        PixelRect? pfd = cockpits.TryGetValue(AttentionDisplayRole.Pfd, out CockpitHostWindow? pfdWin) ? pfdWin.Placement : pfdBounds;
+        PixelRect? mfd = cockpits.TryGetValue(AttentionDisplayRole.Mfd, out CockpitHostWindow? mfdWin) ? mfdWin.Placement : mfdBounds;
+        return new DockLayout
+        {
+            Windows = placed,
+            LeftWidth = left,
+            RightWidth = right,
+            BottomHeight = bottom,
+            Wide = wideSizes,
+            PfdBounds = pfd is { } pb ? [pb.X, pb.Y, pb.Width, pb.Height] : null,
+            MfdBounds = mfd is { } mb ? [mb.X, mb.Y, mb.Width, mb.Height] : null,
+        };
     }
 
     /// <summary>A kept layout over the windows there are; one it does not name stays where it was added. Applied over
@@ -1368,6 +1525,8 @@ public sealed class DockHost : Grid
             : null;
         (leftWidth, rightWidth, bottomHeight) = wide ? wideSizes ?? across : across;
         apart = wide ? across : wideSizes;
+        pfdBounds = layout.PfdBounds is [int px, int py, int pw, int ph] ? new PixelRect(px, py, pw, ph) : null;
+        mfdBounds = layout.MfdBounds is [int mx, int my, int mw, int mh] ? new PixelRect(mx, my, mw, mh) : null;
         Active = Served.FirstOrDefault(w => w.IsShown);
         Layout();
         foreach (ToolWindow tabbed in Served.Where(w => w is { Mode: ToolMode.Editor, IsShown: true }))
@@ -1401,6 +1560,10 @@ public sealed class DockHost : Grid
     /// shortcut has replaced.</summary>
     public void FollowKeys()
     {
+        if (topology == WorkspaceTopology.Cockpit)
+        {
+            return;
+        }
         leftStripe.Fill(OnStripes);
         rightStripe.Fill(OnStripes);
         FillEdges();
@@ -1408,6 +1571,56 @@ public sealed class DockHost : Grid
 
     internal void Layout()
     {
+        if (topology == WorkspaceTopology.Cockpit)
+        {
+            EnsureCockpits();
+            PeekAt(null);
+            foreach (ToolPane pane in panes.Values)
+            {
+                pane.Show(null);
+                pane.ShowTabs([], sights[ToolAnchor.LeftTop]);
+            }
+            peekPane.Show(null);
+            foreach ((AttentionDisplayRole role, TabsInSight sight) in
+                ((AttentionDisplayRole, TabsInSight)[])
+                [(AttentionDisplayRole.Pfd, pfdSight),
+                 (AttentionDisplayRole.Mfd, mfdSight)])
+            {
+                List<ToolWindow> stack = CockpitStack(role);
+                ToolWindow? current = role == AttentionDisplayRole.Pfd ? activePfd : activeMfd;
+                if (current is null || !stack.Contains(current))
+                {
+                    current = stack.FirstOrDefault(w => w.IsShown) ?? stack.FirstOrDefault();
+                }
+                if (role == AttentionDisplayRole.Pfd)
+                {
+                    activePfd = current;
+                }
+                else
+                {
+                    activeMfd = current;
+                }
+                if (cockpits.TryGetValue(role, out CockpitHostWindow? hostWindow))
+                {
+                    hostWindow.ShowStack(current, stack, sight);
+                }
+            }
+            foreach (Stripe stripe in (Stripe[])[leftStripe, rightStripe])
+            {
+                stripe.Fill([]);
+                stripe.IsVisible = false;
+            }
+            foreach (EdgeTabs edge in (EdgeTabs[])[leftEdge, rightEdge, bottomEdge])
+            {
+                edge.Fill([], null, sights);
+                edge.IsVisible = false;
+            }
+            ColumnDefinitions[0].Width = new GridLength(0);
+            ColumnDefinitions[6].Width = new GridLength(0);
+            RowDefinitions[3].Height = new GridLength(0);
+            Fit();
+            return;
+        }
         if (peeked is { } over && !(titledTabs && over is { IsShown: true, IsClosed: false, Unserved: null, Mode: ToolMode.Docked }))
         {
             PeekAt(null);
@@ -1590,6 +1803,10 @@ public sealed class DockHost : Grid
     /// and each edge shows while it has tabs.</summary>
     private void FoldStripes()
     {
+        if (topology == WorkspaceTopology.Cockpit)
+        {
+            return;
+        }
         foreach ((Stripe stripe, EdgeTabs edge, int column) in ((Stripe, EdgeTabs, int)[])[(leftStripe, leftEdge, 0), (rightStripe, rightEdge, 6)])
         {
             bool shown = !titledTabs && (dragged || stripe.HasIcons || Served.Any(w => w.IsClosed && stripe.Lists(w.Anchor)));

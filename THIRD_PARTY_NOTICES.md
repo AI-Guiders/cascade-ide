@@ -117,6 +117,8 @@ dbgshim's musl Linux natives are the container tools' (below), which the app nev
 | `ZLinq` | the debugger's queries | MIT | © Cysharp, Inc. |
 | `Velopack` | the Windows install's hooks, which register and remove the file types Passenger opens as it is installed, updated and uninstalled, and its updates: the UpdateManager that downloads a newer release's package from its feed and checks its size and SHA-256 | MIT | Copyright © Velopack Ltd. All rights reserved. |
 | `vpk` | in the Windows installer, Velopack's own programs, written in Rust with open-source crates: `Setup.exe` (the installer itself), and in the install `Update.exe` (which installs an update once Passenger has closed, and uninstalls it from Settings > Apps) and a `Passenger.exe` that starts `current\Passenger.exe` | MIT | Copyright © Velopack Ltd. All rights reserved. |
+| `AIGuiders.Platform.IntermediateRepresentation.Presentation`, `AIGuiders.Platform.Notations.Presentation.Topology`, `AIGuiders.Platform.Execution.Presentation.Binding`, `AIGuiders.Platform.Modeling.Gdl.Presentation` | the `(P)(F)(M)` presentation topology model, notation parser and display binding | MIT | Copyright (c) 2026 AI-Guiders |
+| `FSharp.Core` | the F# runtime library used by `AIGuiders.Platform.Modeling.Gdl.Presentation` | MIT | © Microsoft Corporation. All rights reserved. |
 
 ### Inside `coverage/`
 

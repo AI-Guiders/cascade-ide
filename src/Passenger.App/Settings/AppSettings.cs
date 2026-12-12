@@ -89,6 +89,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>When the side tool windows run the window's whole height, the bottom ones between them.</summary>
     public WideLayout WideLayout { get; init; }
 
+    /// <summary>How the IDE's areas stand across windows: one compact window, or a three-window <c>(P)(F)(M)</c>
+    /// cockpit.</summary>
+    public WorkspaceTopology Topology { get; init; }
+
     /// <summary>The code font by its family's name, or null for the one Passenger carries.</summary>
     public string? EditorFontFamily { get; init; }
 

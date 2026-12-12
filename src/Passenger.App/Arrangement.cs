@@ -42,3 +42,11 @@ public enum FindResults
     Popup,
     FindWindow,
 }
+
+/// <summary>How the IDE's areas stand across windows: one compact window with tool panes docked round the editors, or a
+/// three-window cockpit <c>(P)(F)(M)</c> with primary and secondary tool stacks beside an editor-only center window.</summary>
+public enum WorkspaceTopology
+{
+    Compact,
+    Cockpit,
+}
