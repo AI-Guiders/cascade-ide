@@ -4,18 +4,45 @@
     "net11.0": {
       "AIGuiders.Platform.Execution.Presentation.Binding": {
         "type": "Direct",
-        "requested": "[0.32.2, )",
-        "resolved": "0.32.2",
-        "contentHash": "Y1q7Zwjzh7dtGyoQ5dfAdGYuVKhDu2yV+/0lgvHwUrNYfk3hYWgb7gIQW+R/2NwogtJQrrTfm3EalXSqwnKy6Q==",
+        "requested": "[0.32.3, )",
+        "resolved": "0.32.3",
+        "contentHash": "W4woplGpjQ2s+VSz+gKXr5q/aJwmXgyRntFpChGjYmaIpRHg8izzhp1if5adVNJNCuiiaqarsbOndvtq+hG04g==",
         "dependencies": {
-          "AIGuiders.Platform.IntermediateRepresentation.Presentation": "0.32.2"
+          "AIGuiders.Platform.Execution.Sources": "0.32.3",
+          "AIGuiders.Platform.Execution.Sources.File": "0.32.3",
+          "AIGuiders.Platform.Execution.Sources.Json": "0.32.3",
+          "AIGuiders.Platform.IntermediateRepresentation.Presentation": "0.32.3"
+        }
+      },
+      "AIGuiders.Platform.Execution.Sources": {
+        "type": "Direct",
+        "requested": "[0.32.3, )",
+        "resolved": "0.32.3",
+        "contentHash": "+FJWo9D6qQQSsoM3d5QUz8jeSkxB597yQZtWl/JeoxT3Dt9ESiIxqSTkrz4UWTLrBepDtflu2zgBXhhIav+meA=="
+      },
+      "AIGuiders.Platform.Execution.Sources.File": {
+        "type": "Direct",
+        "requested": "[0.32.3, )",
+        "resolved": "0.32.3",
+        "contentHash": "1cpcjptNgeDm+SUch8LdwuaxI1tcJaI2Bpsezk7KlfSr/IQfcUlKX6cyd4P+ImW0dB1xl9BlWWnDepglpCFrcg==",
+        "dependencies": {
+          "AIGuiders.Platform.Execution.Sources": "0.32.3"
+        }
+      },
+      "AIGuiders.Platform.Execution.Sources.Json": {
+        "type": "Direct",
+        "requested": "[0.32.3, )",
+        "resolved": "0.32.3",
+        "contentHash": "UUdlPA0p3laZEgjTjxEdxizc+AhRigKKqnG487YtceittWyDIBFiEJlBWJvpe/EfUFhdr5xBbRINadzzfKn9Iw==",
+        "dependencies": {
+          "AIGuiders.Platform.Execution.Sources": "0.32.3"
         }
       },
       "AIGuiders.Platform.IntermediateRepresentation.Presentation": {
         "type": "Direct",
-        "requested": "[0.32.2, )",
-        "resolved": "0.32.2",
-        "contentHash": "wruLmKvoxMC5+1ObTiqNOBZ2MQczL9oJxGnpqUCQtA4DeIN0DvUVH0Pwa4m0HlU7UjzRa5NSLAcn270+0lffDg==",
+        "requested": "[0.32.3, )",
+        "resolved": "0.32.3",
+        "contentHash": "KPJVi9fJUoIouv2ikCkDdcY38EJc2jFj1CMmJRww/p3Fk3pHew6yMPK0tTTU5iuaSYfn2F0OSko4n+CDv1NyKg==",
         "dependencies": {
           "AIGuiders.Platform.Modeling.Gdl.Presentation": "0.1.0",
           "FSharp.Core": "11.0.101"
@@ -23,11 +50,11 @@
       },
       "AIGuiders.Platform.Notations.Presentation.Topology": {
         "type": "Direct",
-        "requested": "[0.32.2, )",
-        "resolved": "0.32.2",
-        "contentHash": "iVN61RSqrznZMUAkrcsnHsHm/gcxGVsB5+o5AToRWdnxUCljzlx8memhtJ05YL5zHM97MDgdDYs8ZVUS7K/SQA==",
+        "requested": "[0.32.3, )",
+        "resolved": "0.32.3",
+        "contentHash": "mcWdl/QrjqpsFhGlqJwx/U/9I02FHUIa+uFqtILXUJQAABkyxTiiYOxb2LQfwv02GeLM+pxF3CzxmTcRhzND5g==",
         "dependencies": {
-          "AIGuiders.Platform.IntermediateRepresentation.Presentation": "0.32.2"
+          "AIGuiders.Platform.IntermediateRepresentation.Presentation": "0.32.3"
         }
       },
       "Avalonia": {

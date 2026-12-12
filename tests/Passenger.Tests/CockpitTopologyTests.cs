@@ -1,10 +1,14 @@
-using AIGuiders.Platform.Modeling.Gdl.Presentation;
+using AIGuiders.Platform.Execution.Presentation.Binding;
+using AIGuiders.Platform.Execution.Sources;
+using AIGuiders.Platform.IntermediateRepresentation.Presentation;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Docking;
+using AttentionDisplayRole = AIGuiders.Platform.Modeling.Gdl.Presentation.AttentionDisplayRole;
+using PhysicalScreenSelectorKind = AIGuiders.Platform.Modeling.Gdl.Presentation.PhysicalScreenSelectorKind;
 
 namespace Passenger.Tests;
 
@@ -41,6 +45,29 @@ public sealed class CockpitTopologyTests
         Assert.Equal(0, three.Pfd.Position.X);
         Assert.Equal(1920, three.Forward.Position.X);
         Assert.Equal(4480, three.Mfd.Position.X);
+
+        // Custom JSON binding source overrides physical screen placement (swap P and M + ultrawide region).
+        const string json = """
+            {
+              "profileId": "custom-swapped",
+              "bindings": [
+                { "hostIndex": 0, "screen": "index:1" },
+                { "hostIndex": 1, "screen": "ultrawide:0.25,0,0.5,1" },
+                { "hostIndex": 2, "screen": "primary" }
+              ]
+            }
+            """;
+        ISource<DisplayBindingProfile> source = DisplayBindingSources.ProfileFromJson(json, "test:custom");
+        CockpitPlacement custom = CockpitTopology.Resolve([
+            (new PixelRect(0, 0, 3840, 1080), 1.0),
+            (new PixelRect(3840, 0, 1920, 1080), 1.0),
+        ], source);
+        Assert.Equal("custom-swapped", custom.Binding.ProfileId);
+        Assert.Equal(PhysicalScreenSelectorKind.UltrawideRegion, custom.Binding.Bindings[1].Screen.Kind);
+        Assert.Equal(3840, custom.Pfd.Position.X);
+        Assert.Equal(960, custom.Forward.Position.X);
+        Assert.Equal(1920, custom.Forward.Size.Width);
+        Assert.Equal(0, custom.Mfd.Position.X);
     }
 
     [AvaloniaFact]
