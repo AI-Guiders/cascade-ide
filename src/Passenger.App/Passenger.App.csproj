@@ -132,6 +132,11 @@
     <PackageReference Include="AIGuiders.Platform.Execution.Presentation.Binding" />
     <PackageReference Include="AIGuiders.Cdp.ScriptableIde" />
     <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane" />
+    <PackageReference Include="AIGuiders.Platform.Execution.LanguageIntelligence.Relations" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Language.CSharp.Relations" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Language.Xml.Relations" />
+    <PackageReference Include="AIGuiders.Platform.Modeling.LanguageIntelligence.Relations" />
+    <PackageReference Include="AIGuiders.Platform.Modeling.CodeCenter" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" />
   </ItemGroup>
 

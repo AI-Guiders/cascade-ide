@@ -29,6 +29,10 @@ NOT_SHIPPED = {
     "Microsoft.Diagnostics.DbgShim.linux-musl-arm",
 }
 
+# First-party AI-Guiders packages are covered by LICENSE rather than third-party notices; their third-party transitive
+# dependencies (FSharp.Core, TruePath, Tomlyn, ...) are still checked here.
+FIRST_PARTY_PREFIXES = ("aiguiders.",)
+
 # The container tools' project and the systems they are published for.
 CONTAINER_TOOLS = os.path.join("src", "Passenger.ContainerTools", "Passenger.ContainerTools.csproj")
 CONTAINER_TOOLS_RIDS = ["linux-x64", "linux-arm64", "linux-musl-x64", "linux-musl-arm64"]
@@ -157,7 +161,10 @@ def main():
         used.setdefault(package, set()).update(users)
     named = named_in_notices()
     skipped = {package.lower() for package in NOT_SHIPPED} - {package.lower() for package in carried}
-    missing = sorted((package for package in used if package.lower() not in named and package.lower() not in skipped),
+    missing = sorted((package for package in used
+                      if package.lower() not in named
+                      and package.lower() not in skipped
+                      and not package.lower().startswith(FIRST_PARTY_PREFIXES)),
                      key=str.lower)
     if not missing:
         print(f"check-notices: THIRD_PARTY_NOTICES.md names all {len(used)} packages")

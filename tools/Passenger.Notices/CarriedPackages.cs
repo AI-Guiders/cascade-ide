@@ -32,11 +32,15 @@ public static class CarriedPackages
             };
             JsonElement? entry = JsonMembers.Object(target, library.Name);
             string[] files = [.. Taken.SelectMany(kind => JsonMembers.Properties(entry, kind)).Select(file => Path.GetFileName(file.Name))];
-            if (id is not null && files.Length > 0)
+            if (id is not null && !IsFirstParty(id) && files.Length > 0)
             {
                 carried.Add((id, name[1], JsonMembers.Text(library.Value, "type") == "package" ? JsonMembers.Text(library.Value, "path") : null, files));
             }
         }
         return carried;
     }
+
+    /// <summary>First-party AI-Guiders packages distributed under the product's own MIT licence rather than third-party notices.</summary>
+    public static bool IsFirstParty(string id) =>
+        id.StartsWith("AIGuiders.", StringComparison.OrdinalIgnoreCase);
 }

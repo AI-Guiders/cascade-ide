@@ -272,6 +272,8 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.App.Aspire.AspireSecrets.Variable, AspireSecrets);
         // Nor the person's Passenger: an agent's call with no window to join starts this build headless, in the run's state.
         Environment.SetEnvironmentVariable(Passenger.App.Mcp.McpProxy.StartVariable, "headless");
+        // Legacy MCP tests exercise the full tool surface on in-process windows too (lean tests pass null explicitly).
+        Environment.SetEnvironmentVariable(Passenger.App.Mcp.McpHost.SurfaceVariable, "full");
         // Nor the person's Discord: a window without a stand-in of its own looks where nothing listens.
         Environment.SetEnvironmentVariable(Passenger.App.Discord.DiscordIpc.Variable, DiscordNowhere);
         // Nor npm's registry: an npm install the IDE runs takes only what the run's own empty cache has.

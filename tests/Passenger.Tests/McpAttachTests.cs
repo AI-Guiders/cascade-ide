@@ -428,12 +428,13 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             string claude = setups["Claude Code"];
             Assert.StartsWith("claude mcp add passenger -- ", claude, StringComparison.Ordinal);
             Assert.EndsWith(" --mcp-attach", claude, StringComparison.Ordinal);
-            string passenger = claude["claude mcp add passenger -- ".Length..^" --mcp-attach".Length];
+            string quoted = claude["claude mcp add passenger -- ".Length..^" --mcp-attach".Length];
+            string passenger = quoted.Trim('\'', '"');
             Assert.True(File.Exists(passenger) && PathNames.Same(passenger, PathNames.Canonical(passenger)), $"Claude Code's command names no program: {claude}");
-            Assert.Equal($"codex mcp add passenger -- {passenger} --mcp-attach", setups["Codex"]);
-            Assert.Equal($"copilot mcp add --timeout 600000 passenger -- {passenger} --mcp-attach", setups["GitHub Copilot CLI"]);
-            Assert.Equal($"grok mcp add passenger -- {passenger} --mcp-attach", setups["Grok Build in a terminal"]);
-            Assert.Equal($"pi mcp add passenger --exposure direct -- {passenger} --mcp-attach", setups["Pi"]);
+            Assert.Equal($"codex mcp add passenger -- {quoted} --mcp-attach", setups["Codex"]);
+            Assert.Equal($"copilot mcp add --timeout 600000 passenger -- {quoted} --mcp-attach", setups["GitHub Copilot CLI"]);
+            Assert.Equal($"grok mcp add passenger -- {quoted} --mcp-attach", setups["Grok Build in a terminal"]);
+            Assert.Equal($"pi mcp add passenger --exposure direct -- {quoted} --mcp-attach", setups["Pi"]);
             Assert.Equal($"[mcp_servers.passenger]\ncommand = {JsonSerializer.Serialize(passenger)}\nargs = [\"--mcp-attach\"]\ntool_timeout_sec = 1800", setups["Codex's config.toml"]);
             Assert.Equal(passenger, setups["Codex in the ChatGPT desktop app"]);
             foreach ((string heading, string[] arguments) in new (string, string[])[]

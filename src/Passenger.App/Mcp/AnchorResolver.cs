@@ -1,7 +1,7 @@
 using AIGuiders.Platform.Execution.Language.CSharp.Relations;
 using AIGuiders.Platform.Execution.Language.Xml.Relations;
 using AIGuiders.Platform.Execution.LanguageIntelligence.Relations;
-using Cdp.ScriptableIde;
+using AIGuiders.Platform.Modeling.LanguageIntelligence.Relations;
 using Passenger.Languages;
 using Passenger.Text;
 
@@ -17,10 +17,15 @@ internal readonly record struct ResolvedAnchor(
     int ColumnEnd,
     TextRange Range);
 
-/// <summary>Thin editor-snapshot adapter over platform <see cref="BracketResolveBoundary"/>,
-/// <see cref="CSharpBracketAnchorResolve"/>, <see cref="XmlBracketAnchorResolve"/> and <see cref="BracketTextNeedleResolve"/>.</summary>
+/// <summary>Thin editor-snapshot adapter over <see cref="BracketResolveBoundary"/> and <see cref="BracketAnchorRouter"/>.</summary>
 internal static class AnchorResolver
 {
+    private static readonly BracketAnchorRouter Router = new(
+    [
+        new CSharpBracketAnchorLanguageResolver(),
+        new XmlBracketAnchorLanguageResolver(),
+    ]);
+
     public static string? FormatMemberAnchor(string relativePath, string name, int? line = null)
     {
         if (string.IsNullOrWhiteSpace(relativePath) || string.IsNullOrWhiteSpace(name))
@@ -34,60 +39,30 @@ internal static class AnchorResolver
     public static ResolvedAnchor Resolve(string fullPath, Language language, TextSnapshot snapshot, string wire, CodeEditResolveAxes axes)
     {
         string text = snapshot.ToString();
-        if (language == Language.CSharp
-            && CSharpBracketAnchorResolve.TryResolve(fullPath, text, axes, out CSharpBracketAnchorResolve.TextRange csRange, out string csDetail))
+        string? languageId = PlatformLanguageId(language);
+        if (Router.TryResolve(fullPath, languageId, text, wire, axes, out AnchorTextResolution resolution, out string detail))
         {
-            return Build(wire, csDetail, csRange.LineStart, csRange.ColumnStart, csRange.LineEnd, csRange.ColumnEnd, snapshot);
+            int start = Math.Clamp(resolution.Range.Start, 0, text.Length);
+            int end = Math.Clamp(resolution.Range.End, start, text.Length);
+            return new ResolvedAnchor(
+                resolution.Wire,
+                resolution.Detail,
+                resolution.Span.StartLine,
+                resolution.Span.StartCol,
+                resolution.Span.EndLine,
+                resolution.Span.EndCol,
+                new TextRange(start, end - start));
         }
-        if (language.Markup == MarkupKind.Xml && !string.IsNullOrWhiteSpace(axes.XmlPath)
-            && XmlBracketAnchorResolve.TryResolve(fullPath, text, axes, out XmlBracketAnchorResolve.ResolveResult xmlResult, out string xmlDetail))
-        {
-            XmlBracketAnchorResolve.TextRange xr = xmlResult.Range;
-            return Build(wire, xmlDetail, xr.LineStart, xr.ColumnStart, xr.LineEnd, xr.ColumnEnd, snapshot);
-        }
+
         if (!string.IsNullOrWhiteSpace(axes.TextNeedle))
         {
-            BracketLocate.Span needleSpan = new(
-                fullPath,
-                axes.MemberKey,
-                axes.LineStart,
-                axes.LineEnd,
-                axes.ScopeKind,
-                axes.ScopeIndex,
-                axes.Role,
-                axes.XmlPath,
-                axes.Attr,
-                TextNeedle: axes.TextNeedle,
-                TypeKey: axes.TypeKey);
-            if (BracketTextNeedleResolve.TryResolve(fullPath, text, needleSpan, out BracketTextNeedleResolve.ResolveResult needleResult, out string needleDetail))
-            {
-                return Build(wire, needleDetail, needleResult.LineStart, 1, needleResult.LineEnd, needleResult.LineText.Length + 1, snapshot);
-            }
-            throw new InvalidOperationException($"Anchor text '{axes.TextNeedle}' failed ({needleDetail}) in {fullPath}");
+            throw new InvalidOperationException($"Anchor text '{axes.TextNeedle}' failed ({detail}) in {fullPath}");
         }
-        if (axes.LineStart is int ls && ls >= 1)
-        {
-            int lineStart = Math.Clamp(ls, 1, Math.Max(1, snapshot.LineCount));
-            int lineEnd = Math.Clamp(axes.LineEnd ?? lineStart, lineStart, Math.Max(1, snapshot.LineCount));
-            int endCol = snapshot.GetLineText(lineEnd - 1).TrimEnd('\r').Length + 1;
-            return Build(wire, "line", lineStart, 1, lineEnd, endCol, snapshot);
-        }
-        throw new InvalidOperationException($"Could not resolve anchor '{wire}' in {fullPath}");
+        throw new InvalidOperationException($"Could not resolve anchor '{wire}' ({detail}) in {fullPath}");
     }
 
-    private static ResolvedAnchor Build(string wire, string detail, int ls, int cs, int le, int ce, TextSnapshot snapshot)
-    {
-        int start = ToOffset(snapshot, ls, cs);
-        int end = Math.Max(start, ToOffset(snapshot, le, ce));
-        return new ResolvedAnchor(wire, detail, ls, cs, le, ce, new TextRange(start, end - start));
-    }
-
-    private static int ToOffset(TextSnapshot snapshot, int oneBasedLine, int oneBasedColumn)
-    {
-        int line = Math.Clamp(oneBasedLine - 1, 0, Math.Max(0, snapshot.LineCount - 1));
-        int lineStart = snapshot.GetLineStart(line);
-        int lineLen = snapshot.GetLineText(line).TrimEnd('\r').Length;
-        int col = Math.Clamp(oneBasedColumn - 1, 0, lineLen);
-        return lineStart + col;
-    }
+    private static string? PlatformLanguageId(Language language) =>
+        language == Language.CSharp ? "csharp"
+        : language.Markup == MarkupKind.Xml ? "xml"
+        : null;
 }

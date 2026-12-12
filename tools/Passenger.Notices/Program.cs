@@ -303,18 +303,18 @@ public static partial class NoticesFile
         StringBuilder text = new();
         string copyright = File.ReadLines(inputs.License).FirstOrDefault(l => l.StartsWith("Copyright", StringComparison.Ordinal))?.Trim() ?? "";
         text.Append(inputs.ForTools ? Invariant($"""
-            Third-party notices for Passenger's container tools
-            ===================================================
+            Third-party notices for CascadeIDE's container tools
+            ====================================================
 
-            Passenger is {copyright}, under the MIT License in LICENSE.txt beside this file. Its container tools
-            (passenger-tools, which Passenger runs inside a Linux container to debug and profile the .NET programs there)
-            carry the software named below, each part under its own licence:
+            CascadeIDE (powered by Passenger) is {copyright}, under the MIT License in LICENSE.txt beside this file. Its container tools
+            (passenger-tools, which CascadeIDE runs inside a Linux container to debug and profile the .NET programs there)
+            carry the third-party software named below, each part under its own licence:
 
             1. Packages: each with the copyright its package states and the full text of its licence: the .NET runtime
                the tools run on, the debugger's and the profiler's packages, and dbgshim for the tools' system (musl's
                own for a musl system).
             2. The notices the packages carry of their own.
-            3. Source Passenger's debugger copied from other projects.
+            3. Source the debugger copied from other projects.
 
             This file is written from the packages themselves each time the tools are built.
 
@@ -323,21 +323,21 @@ public static partial class NoticesFile
             ===========
 
             """) : Invariant($"""
-            Third-party notices for Passenger
-            =================================
+            Third-party notices for CascadeIDE
+            ==================================
 
-            Passenger is {copyright}, under the MIT License in LICENSE.txt beside this file. It carries the software
+            CascadeIDE (powered by Passenger) is {copyright}, under the MIT License in LICENSE.txt beside this file. It carries the third-party software
             named below, each part under its own licence:
 
-            1. Packages: each with where Passenger carries it (the app; its debugger, under debugger/; its project host,
+            1. Packages: each with where CascadeIDE carries it (the app; its debugger, under debugger/; its project host,
                under host/; its .NET MAUI previewer, under mauipreview/; Coverlet, which measures a test run's coverage,
                under coverage/; Roslyn's language server, under roslyn/; the
                npm packages of the JavaScript, TypeScript, HTML, CSS and JSON language servers, under web/), the
                copyright its package states, and the full text of its licence.
             2. The notices the packages carry of their own.
-            3. Source and assets Passenger copied from other projects, and the licences of its typefaces.
+            3. Source and assets copied from other projects, and the licences of its typefaces.
 
-            This file is written from the packages themselves each time Passenger is built.
+            This file is written from the packages themselves each time CascadeIDE is built.
 
 
             1. Packages
@@ -404,6 +404,10 @@ public static partial class NoticesFile
         // A package the restore put in the package folder, by the path its .deps.json gives or by its id and version.
         void Restored(string id, string version, string? path, string place)
         {
+            if (CarriedPackages.IsFirstParty(id))
+            {
+                return;
+            }
             string folder = Path.Combine(inputs.PackageRoot, path ?? Path.Combine(id.ToLowerInvariant(), version.ToLowerInvariant()));
             if (!Directory.Exists(folder))
             {

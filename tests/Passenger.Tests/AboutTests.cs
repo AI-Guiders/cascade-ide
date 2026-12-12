@@ -66,7 +66,7 @@ public sealed partial class AboutTests : IDisposable
             Assert.False(about.IsVisible, "About stays open over the notices its link opened");
             Assert.Equal(PathNames.Canonical(Path.Combine(AppContext.BaseDirectory, "THIRD-PARTY-NOTICES.txt")), window.EditorArea.Active?.Path);
             string notices = window.EditorArea.CodeEditor.Document.Snapshot.ToString();
-            Assert.StartsWith("Third-party notices for Passenger", notices, StringComparison.Ordinal);
+            Assert.StartsWith($"Third-party notices for {Product.BrandName}", notices, StringComparison.Ordinal);
             window.EditorArea.CodeEditor.Focus();
             Ui.Type(window, "X", "X");
             Assert.True(window.EditorArea.CodeEditor.Document.Snapshot.ToString() == notices && !window.EditorArea.Active!.IsModified,
