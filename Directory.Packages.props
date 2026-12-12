@@ -169,6 +169,9 @@
     <!-- The unit tests' workspaces, at the compiler's version above: what the extension inside Roslyn's server keeps by a
          solution's documents, held to each workspace apart. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
+    <!-- Roslyn's scripting engine at the compiler's version above, as Cdp.ScriptableIde asks for >= 5.3.0 whose 5.3.0
+         build pins Microsoft.CodeAnalysis.CSharp (= 5.3.0). -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.12.0" />
     <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.1" />
     <!-- The NuGet window's package sources, read by NuGet's own code, so they match the CLI's. -->
     <PackageVersion Include="NuGet.Configuration" Version="8.0.0" />
@@ -207,6 +210,8 @@
     <PackageVersion Include="AIGuiders.Platform.IntermediateRepresentation.Presentation" Version="0.32.4" />
     <PackageVersion Include="AIGuiders.Platform.Notations.Presentation.Topology" Version="0.32.4" />
     <PackageVersion Include="AIGuiders.Platform.Execution.Presentation.Binding" Version="0.32.4" />
+    <!-- ScriptableIDE CSX host, anchor resolvers and evidence projection for CascadeIDE MCP and Script Pad. -->
+    <PackageVersion Include="AIGuiders.Cdp.ScriptableIde" Version="0.1.67" />
   </ItemGroup>
   <!-- The project host (Passenger.Host): MSBuild compiled against at the oldest an SDK it may load carries (8.0.4xx's
        17.11), never copied, and MSBuildLocator at the version Roslyn's own build host uses. -->

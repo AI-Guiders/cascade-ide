@@ -58,11 +58,419 @@
           "xunit.v3.mtp-v1": "[3.2.2]"
         }
       },
+      "AIGuiders.Cdp.Evidence": {
+        "type": "Transitive",
+        "resolved": "0.1.1",
+        "contentHash": "asZIXgoQHi4FhOu7J0FRO57BCm/qttwsgK2V1vBhRJA24YHxrJI9dIuxlBWhqNR9xmWyL0rc2lv+xm5Y8S6SGA=="
+      },
+      "AIGuiders.Cdp.PackageIntelligence": {
+        "type": "Transitive",
+        "resolved": "0.1.1",
+        "contentHash": "GmIvwo1OTZdLR0xcH6OylI+kfgOrhZpJod2sp4Wg/QZa7QrN2uUKt3t1tgD8/FK2MwMyIWhfrw3b+lCa2Ynydw==",
+        "dependencies": {
+          "NuGet.Configuration": "6.14.3",
+          "NuGet.Protocol": "6.14.3",
+          "NuGet.Versioning": "6.14.3"
+        }
+      },
+      "AIGuiders.Platform.Combinations": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "hCArMTgGtIhtEzxlcuzU3Qw5CvlppqK0LdHHJLhhIfKyr36ksMoPrCEtYof/vx+wC7t3sXj5oYcl9VYK+D8a5g==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Combinations": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Combinations.Overlay": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "UWdIToRGQtJ9ZGr5H4buIlapfq7lTIMlpi1tMC1NYI2sWBVM28d+647wo6Oe+9rgL2Ah3+J0IRRhZg4ZcjUyqQ==",
+        "dependencies": {
+          "AIGuiders.Platform.Combinations": "0.32.4"
+        }
+      },
+      "AIGuiders.Platform.Combinations.Sources": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "pueK/PXxXC1fL/ro5lkaB0TkZbkKJqlwkQTdSNlyCw2CA/rE7ppSNVCXbpGZfHDRm6mOc4TvpQBe2Fh8izvDlA==",
+        "dependencies": {
+          "AIGuiders.Platform.Combinations": "0.32.4",
+          "AIGuiders.Platform.Execution.Sources": "0.32.4"
+        }
+      },
+      "AIGuiders.Platform.Combinations.Workspace": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "mtpL5MoxEVWQC4e6wQ2zTXGTHHfky7vu7OsbB1AenQwMz0orc+qT5zboU+j4m3ZxK6lfNOjpkPHvloFwuKYzRg==",
+        "dependencies": {
+          "AIGuiders.Platform.Combinations": "0.32.4",
+          "AIGuiders.Platform.Combinations.Overlay": "0.32.4",
+          "AIGuiders.Platform.Execution.Configurations.Workspace": "0.32.4"
+        }
+      },
+      "AIGuiders.Platform.Execution.Configurations.Project": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "TuFjFTe1mLWNYqtG0v2v0I9FmpWXrVILQq58w+9Jd2JOSoSDLg1Ah19mU/CHyIVVaLyoS91YZm44dhzqTq31Rw=="
+      },
+      "AIGuiders.Platform.Execution.Configurations.Project.Sources": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "4jPZhymYELOf0eAUxCwluO9N9yWVFtrMUfhY9tIJaQwqMDMxYyxMef//6h1WgVCTE6CY9kcmtQjVUCWJC4prjw==",
+        "dependencies": {
+          "AIGuiders.Platform.Combinations.Sources": "0.32.4",
+          "AIGuiders.Platform.Execution.Configurations.Project": "0.32.4",
+          "AIGuiders.Platform.Execution.Sources": "0.32.4",
+          "AIGuiders.Platform.Execution.Sources.File": "0.32.4",
+          "AIGuiders.Platform.Execution.Sources.Toml": "0.32.4"
+        }
+      },
+      "AIGuiders.Platform.Execution.Configurations.Workspace": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "Ijwg8ajsbawN6ADxKVvKBsTAYhtg0YYqAaPQJ+EebsTOJxEqUuBV5T7wofT2Ayjy6XW6AaUo84dWez+RPRhKaw==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Paths": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Execution.Configurations.Workspace.Sources": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "GyIHhQd/FzZqE/rEG+fNSIf9iOq+cWM6bfxR+L+n7FZqjHpKnX2f1tDOp5rFtgZXYJltmCgG3dfWVSeGiXkXpQ==",
+        "dependencies": {
+          "AIGuiders.Platform.Combinations.Sources": "0.32.4",
+          "AIGuiders.Platform.Combinations.Workspace": "0.32.4",
+          "AIGuiders.Platform.Execution.Configurations.Workspace": "0.32.4",
+          "AIGuiders.Platform.Execution.Sources": "0.32.4",
+          "AIGuiders.Platform.Execution.Sources.File": "0.32.4",
+          "AIGuiders.Platform.Execution.Sources.Toml": "0.32.4",
+          "AIGuiders.Platform.Modeling.Configurations": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Execution.Documentation.Correspondence.Core": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "4vR/IxwB8po3apWh3crP58oXbGfrrwyDgG7SqNmfOth03l7jujmJqFU9MAgHX9lL0hYUbHCiHNn6M0S4DvLsHA==",
+        "dependencies": {
+          "AIGuiders.Platform.Execution.Configurations.Workspace": "0.32.4",
+          "AIGuiders.Platform.Modeling.Documentation.Correspondence": "0.2.0",
+          "AIGuiders.Platform.Modeling.Paths": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Execution.Documentation.Correspondence.Resolve": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "XPnkgBn3xLL20o0E1nFJf4+J9mb+Pn9L0hBAA0TVzhlQWvWn9tjInlq78yEWyIEM9319X+23knAAdX/FLif0rg==",
+        "dependencies": {
+          "AIGuiders.Platform.Execution.Configurations.Workspace.Sources": "0.32.4",
+          "AIGuiders.Platform.Execution.Documentation.Correspondence.Core": "0.32.4",
+          "AIGuiders.Platform.Execution.Documentation.Correspondence.Reverse": "0.32.4",
+          "AIGuiders.Platform.Execution.Documentation.Correspondence.Workspace": "0.32.4"
+        }
+      },
+      "AIGuiders.Platform.Execution.Documentation.Correspondence.Reverse": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "YIul0ydeTNOBIv6FZkAzrOmVGTLNDscstv/nLLdBP/C6Nj5HTibUWKc6opg+c0cA3LaS7yoHoZ0n+MQvCEGrhA==",
+        "dependencies": {
+          "AIGuiders.Platform.Execution.Configurations.Workspace": "0.32.4",
+          "AIGuiders.Platform.Execution.Documentation.Correspondence.Core": "0.32.4"
+        }
+      },
+      "AIGuiders.Platform.Execution.Documentation.Correspondence.Workspace": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "nDrfS7/gmBKX6yiZwFjmK/6WT4rG2kb0s3NVBAVZ3XABEnp7hX3JhyA4890Lr9tf4kV+WOZrUrtGjXC0xXv+AA==",
+        "dependencies": {
+          "AIGuiders.Platform.Execution.Configurations.Workspace": "0.32.4",
+          "AIGuiders.Platform.Execution.Documentation.Correspondence.Core": "0.32.4"
+        }
+      },
+      "AIGuiders.Platform.Execution.Language.CSharp.Relations": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "BmHop9ufmDyObpN3HHDsAPldWrxjfp3wMxYLFfYRxPeTUmEa9SJzjjXFzYgIJCAKeWJvEPRGOjG/laq1nnepTg==",
+        "dependencies": {
+          "AIGuiders.Platform.Execution.LanguageIntelligence": "0.32.4",
+          "AIGuiders.Platform.Execution.LanguageIntelligence.Relations": "0.32.4",
+          "AIGuiders.Platform.Modeling.Ide.Session": "0.2.0",
+          "AIGuiders.Platform.Notations.Bracket": "0.32.4",
+          "FSharp.Core": "11.0.101",
+          "Microsoft.CodeAnalysis.CSharp": "5.3.0"
+        }
+      },
+      "AIGuiders.Platform.Execution.Language.Xml.Relations": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "nvcNXjGUPantvIS8EkZ80AuB+tDB25MnaUluFa0qzTJKNnVQQHOAdjI3/qqBujvChmVvEKaADweR/2s+6RDDIA==",
+        "dependencies": {
+          "AIGuiders.Platform.Execution.LanguageIntelligence": "0.32.4",
+          "AIGuiders.Platform.Execution.LanguageIntelligence.Relations": "0.32.4"
+        }
+      },
+      "AIGuiders.Platform.Execution.LanguageIntelligence": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "ozm+qLRDJIL5veEhHbKqTzPAm3BHONL55IIHvjdESZF6SToqHDjpCOaakLStgFrbRMd+mRkwg4rYpIc8lPHavg==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Language": "0.2.0",
+          "AIGuiders.Platform.Modeling.LanguageIntelligence.Relations": "0.2.0",
+          "AIGuiders.Platform.Modeling.Notations.Bracket": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Execution.LanguageIntelligence.Relations": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "vx9oK+LfbgJFGUsQDns+VJZkDHelPMcid7VBua5J+/zyKnOTX/7hARxZLK6Y9oycDU/wPrzJYYDuokttI9TO9Q==",
+        "dependencies": {
+          "AIGuiders.Platform.Execution.LanguageIntelligence": "0.32.4",
+          "AIGuiders.Platform.Modeling.Ide.Session": "0.2.0",
+          "AIGuiders.Platform.Modeling.LanguageIntelligence.Relations": "0.2.0",
+          "AIGuiders.Platform.Notations.Bracket": "0.32.4",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Execution.Sources.Toml": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "2h4HWdpgzlt/kOfJ25AHGuHBuBATIzLrBlrfa32Zy6poWXQlA5sljGPd2F0Zl1vStrDF/tykjCzLDo53nNTquQ==",
+        "dependencies": {
+          "AIGuiders.Platform.Execution.Sources": "0.32.4",
+          "Tomlyn": "2.10.1"
+        }
+      },
+      "AIGuiders.Platform.IntermediateRepresentation.Invocation": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "krtINsDa9xX5xoSd/ZVNh/m/S2Zzi+0l4UGJvKwoCGq5FHd7h3pxbYYvulsmyjT1w12XyQ+fa6z9iQ35VFncKw==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Notations.Command": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Build": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "m63IJj/yc57Xo6SNQX77R7UeekZuQu1ntlu4v8lOZxC4ed2iLPSe2ZJyCqz3FQFUarvs58wsCY0eToeDl2nxUQ==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.LanguageIntelligence.Relations": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Combinations": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "i2TNJCc6otDqXuDe8aPllpk2xAMqGN10R2ek5omXoUPtiqbCn0cQKZ7NA4fnI6NwXmc6e75Yx8jJ3OoJQ7HISQ==",
+        "dependencies": {
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Configurations": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "fjJuPp0+CvAL3HVAozZAwgJ0/xdeKb8g86zPggRnbsmhaNb05uS6fKy+/HmzPkgXxd8EAjoohH6TibCg7pqYNw==",
+        "dependencies": {
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Core": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "cvZDDSLaJibhnhslKT04Z7HrAE7h35lZt8DUziE5atjC5QgwEpvoEIFCbbNiL5ujn3Nb5vYYA0yWswsjrZhtyg==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Paths": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Documentation.Correspondence": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "UCULIZeU9dvNU0lSBUB1kYMXGslUMBQcyJYy3hAgm9lykyvkAzKISKQ07fM2txz2HC6/EGKptZkm5UcfV3JFQg==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.LanguageIntelligence.Relations": "0.2.0",
+          "AIGuiders.Platform.Modeling.Paths": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
       "AIGuiders.Platform.Modeling.Gdl.Presentation": {
         "type": "Transitive",
         "resolved": "0.2.0",
         "contentHash": "UeqHEK3UIUKYMPjjmdEWko4QuryXouP/kpwWYH3iPuli4utlgLvCn1w8yu+d1x6bAGj11B9VGvYSZHk8W51oJw==",
         "dependencies": {
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Graphs": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "vt3WHfxURdIqG6+tKqDUPKqfVGQc8ePA1XHm44/0BrwLz4xEBOsH0hfdr9Da13kqpRrvAp3EeP5/6SwSfawTfg==",
+        "dependencies": {
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Ide.Session": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "paL2CRguXiAmbUmbCP8odALVoZyzgBgCe4Fc0RXg2lYRc2QjmcR+mwCkYvGBAtBk5iVukWflTZO8SOOHQtfJjA==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Build": "0.2.0",
+          "AIGuiders.Platform.Modeling.Core": "0.2.0",
+          "AIGuiders.Platform.Modeling.Documentation.Correspondence": "0.2.0",
+          "AIGuiders.Platform.Modeling.Graphs": "0.2.0",
+          "AIGuiders.Platform.Modeling.LanguageIntelligence.Relations": "0.2.0",
+          "AIGuiders.Platform.Modeling.Navigation": "0.2.0",
+          "AIGuiders.Platform.Modeling.Paths": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Language": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "LDLqnKT2bFDbfPqLm7jjK93LPQnL26NvalHCAPow7bTn1pZGKzcUAdG0Cv5lyUPtk/3r+NcP+ntqoJxJh+Pz8g==",
+        "dependencies": {
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.LanguageIntelligence.Relations": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "PA1ZaZE+sWGK3aDu9mCpCLJMHsVKjiWyRKEISJ8or2LrjHFw4f1BRQ2qMWRzJ4IjoIplng6feoHfX/oeFV4/sQ==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Core": "0.2.0",
+          "AIGuiders.Platform.Modeling.Paths": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Navigation": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "wQR9u3kGB4BfKD307MvLPrMiJgw5ad9D+JMDE13FhfsZlv6OQzER5AUQYJMCwbHbM5Qsucb7FaZLckuUqe8Fcg==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.LanguageIntelligence.Relations": "0.2.0",
+          "AIGuiders.Platform.Modeling.Paths": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Navigation.Policy": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "qPxNUbP4jKb9u7RmdIW5zOKjLWDGy8WhHVEU60lvLrHNflH23+IyoLgreqq89IbPD5dPtAupxBF3CnZ/adYmrg==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Navigation": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Notations.Argument": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "U0vrjE2XpL6+UMOHq131j1fmFfhRo7WDUN6k9M3DfHOJDaoAy8TbBz2WnZwIc+3bnCuTupgGCSun7ywdxWO06A==",
+        "dependencies": {
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Notations.Bracket": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "/q++28V1xmL/I2UQ2NmG+WFRzu2UQuxYWL4T7L9FMx15py9CCm+AXmkEWAD4iA9qMattWr9vKvxs6JdQwP3jpw==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Core": "0.2.0",
+          "AIGuiders.Platform.Modeling.LanguageIntelligence.Relations": "0.2.0",
+          "AIGuiders.Platform.Modeling.Paths": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Notations.Command": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "idHnw9vIH5DrT/OB1yxtfYh/yGaH+7wlP7SDVFhPVk34U5Cop9bWQEr8BPdJW70Rbir8pindMKWB6fT6BL/PMg==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Notations.Argument": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Notations.Core": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "ACpi0JLP+vu9kQZfSb4HWg/HU/vHCaIwilIvCBxR0GUifYepSQViFMl0U9kw8LDpCN9GhEwW3ZInFUjcIbPCzQ==",
+        "dependencies": {
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Modeling.Paths": {
+        "type": "Transitive",
+        "resolved": "0.2.0",
+        "contentHash": "Z06tr/KAqA+T1uCc/HzukiN8MoRguI0V1odlPdpnQ/FjT0DapBA6v1g44gB8oSPkV6GUY8ut5IC5yqpmG3gTOA==",
+        "dependencies": {
+          "FSharp.Core": "11.0.101",
+          "TruePath": "1.12.0",
+          "TruePath.SystemIo": "1.12.0"
+        }
+      },
+      "AIGuiders.Platform.Navigation": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "uNo0xdfgumeiZHNskJJvFuInxZrnhMoef5sppSTABjpkozYbLWMad2trtUvqjB6rNoqe6Mt73Fk6IyH9p+ngOw==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.LanguageIntelligence.Relations": "0.2.0",
+          "AIGuiders.Platform.Modeling.Navigation": "0.2.0",
+          "AIGuiders.Platform.Modeling.Paths": "0.2.0",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Navigation.Code": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "TYt/uk2Za5/zn/sNic0VkiKjJFj1qKolpJlGo0UuQnO5GFdSBIqXmNXxe7XVqT1isyuFa1fMiwp0ttBgGmD+wg==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Ide.Session": "0.2.0",
+          "AIGuiders.Platform.Modeling.Paths": "0.2.0",
+          "AIGuiders.Platform.Navigation": "0.32.4",
+          "AIGuiders.Platform.Navigation.Policy": "0.32.4",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Navigation.Policy": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "25ADAoaoXRx3dB1s1WUzi7XkfPArwco16j412lU84qyHWIRnIW1lKhNOE0ZoDCi9YjzPKFJRwyQZJd0wIVxgzA==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Navigation.Policy": "0.2.0",
+          "AIGuiders.Platform.Navigation": "0.32.4",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Notations": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "opjKvDthybiNE3CZ2qj1tbqs5JGgik+R9iiS3LReIjc+8GP07JNMPN3Zgsxr2rv0mQO1UNM3ILSKeLn5uzyTWA==",
+        "dependencies": {
+          "AIGuiders.Platform.IntermediateRepresentation.Invocation": "0.32.4",
+          "AIGuiders.Platform.Modeling.Notations.Core": "0.2.0",
+          "AIGuiders.Platform.Notations.Command": "0.32.4",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Notations.Bracket": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "4rADtw6BSJ6M/9bL/goTAU8rXaIg6QtaQy2QbLbSX1pho7rmb9IePOtk3SAsoUgXQq4m78/pwMl59JV2HrYsIg==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Notations.Bracket": "0.2.0",
+          "AIGuiders.Platform.Notations": "0.32.4",
+          "FSharp.Core": "11.0.101"
+        }
+      },
+      "AIGuiders.Platform.Notations.Command": {
+        "type": "Transitive",
+        "resolved": "0.32.4",
+        "contentHash": "TCTyzIKwxuLc5MpTp6+nssxgUKbEfPD9vrdsL3r6BMz0FB8EO7JB9sCPgYEuP7a62VsAhDtLdqaP6F1d7/GnrA==",
+        "dependencies": {
+          "AIGuiders.Platform.Modeling.Notations.Command": "0.2.0",
           "FSharp.Core": "11.0.101"
         }
       },
@@ -371,6 +779,15 @@
           "Microsoft.CodeAnalysis.Analyzers": "5.9.0"
         }
       },
+      "Microsoft.CodeAnalysis.Scripting.Common": {
+        "type": "Transitive",
+        "resolved": "5.12.0",
+        "contentHash": "fqAvERISYmZP7gxaFsCI8PpeGVI8LnodlsGLtrcuKtk0ldVvTeSkbryM10VfI3S6f5DbUCpC40oSMsvyZkA1Kg==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "5.9.0",
+          "Microsoft.CodeAnalysis.Common": "[5.12.0]"
+        }
+      },
       "Microsoft.CodeCoverage": {
         "type": "Transitive",
         "resolved": "18.12.0",
@@ -571,6 +988,29 @@
         "resolved": "8.0.0",
         "contentHash": "5VyDHYGLwVzctCB0ndqOBLUPKfBKtx7YVkGIGxCQja5LFLKWaeagrKbWQeO28SIkocBrF5fFkGkoZ6FwqzJvww=="
       },
+      "NuGet.Packaging": {
+        "type": "Transitive",
+        "resolved": "6.14.3",
+        "contentHash": "wQJkyDimC9UEulF0ECuUuXyXhV7tfPHdocTzWqV9zf2RQASEtHWDh4fSZIsM1+dQ98fMojzRJuE1KgxEsP7WPg==",
+        "dependencies": {
+          "Newtonsoft.Json": "13.0.3",
+          "NuGet.Configuration": "6.14.3",
+          "NuGet.Versioning": "6.14.3"
+        }
+      },
+      "NuGet.Protocol": {
+        "type": "Transitive",
+        "resolved": "6.14.3",
+        "contentHash": "Yrtp35uhs1BYyZnRW6FLgJepeoWdLyuVpGxbr4T9af/zhD/UFD0BQD/4GpyJvB/UpypmGYnb6voffMmnPLvyeA==",
+        "dependencies": {
+          "NuGet.Packaging": "6.14.3"
+        }
+      },
+      "NuGet.Versioning": {
+        "type": "Transitive",
+        "resolved": "6.14.3",
+        "contentHash": "EgsT9IoRrOGDShPX+4BHYpsyra7dbawZYL2btwWONlwr8niv2AoctZs/F7jANzDPhCFCsOxvFhJ+S/zaaU31mA=="
+      },
       "PolyType": {
         "type": "Transitive",
         "resolved": "1.4.1",
@@ -747,10 +1187,28 @@
         "resolved": "0.94.1",
         "contentHash": "11YMr7FnAbL83bQmVxlhbIKHvSLxjO81D12Ej0QMSGXMDTxNA9MTOa4MQxx43nv5el/efuPHwzyrj6a5ha2gug=="
       },
+      "Tomlyn": {
+        "type": "Transitive",
+        "resolved": "2.10.1",
+        "contentHash": "ykjOY3IpYmC4SpPcAZRTl/w2jTmhPMDydHq8xcV7tTBAQ22nKBsOkPqauIrZlMjHm03cmKfV23UOPscKp+J4Og=="
+      },
       "Tomlyn.Signed": {
         "type": "Transitive",
         "resolved": "2.10.1",
         "contentHash": "+BHtb+YzcZ8uV9KVxjQE2uq7CJoYfd1q9gDuU2lx+wrrUppsj41lm2/uYQKTchz5Cs0pzvhf8t71bScDKVi8zA=="
+      },
+      "TruePath": {
+        "type": "Transitive",
+        "resolved": "1.12.0",
+        "contentHash": "5HtotNv5Wqzmc+TWMd06LikWU+wcAdUiV8HBTgL1CsNZsU77v791HJZ0+2xcxQQD+pF+JZSht/7nT6/5w7w1sA=="
+      },
+      "TruePath.SystemIo": {
+        "type": "Transitive",
+        "resolved": "1.12.0",
+        "contentHash": "Kbv3GVszE9WKvD5n3Gtr6+9FBV8dEKibCEpxy0Uik5hKNRE/ykcpabUcATok1KjD6WucWZ6hnkscxYwxG1L1KQ==",
+        "dependencies": {
+          "TruePath": "1.12.0"
+        }
       },
       "xunit.analyzers": {
         "type": "Transitive",
@@ -827,6 +1285,7 @@
       "Passenger": {
         "type": "Project",
         "dependencies": {
+          "AIGuiders.Cdp.ScriptableIde": "[0.1.67, )",
           "AIGuiders.Platform.Execution.Presentation.Binding": "[0.32.4, )",
           "AIGuiders.Platform.Execution.Sources": "[0.32.4, )",
           "AIGuiders.Platform.Execution.Sources.File": "[0.32.4, )",
@@ -860,6 +1319,7 @@
           "K4os.Compression.LZ4": "[1.3.8, )",
           "Microsoft.Azure.Cosmos": "[3.64.0, )",
           "Microsoft.Bcl.Cryptography": "[11.0.1, )",
+          "Microsoft.CodeAnalysis.CSharp.Scripting": "[5.12.0, )",
           "Microsoft.Data.SqlClient": "[8.0.0, )",
           "Microsoft.Data.Sqlite": "[11.0.1, )",
           "Microsoft.Identity.Client": "[4.93.0, )",
@@ -987,6 +1447,26 @@
           "Passenger.Core": "[0.5.3, )",
           "Passenger.Packages": "[0.5.3, )",
           "Passenger.Text": "[0.5.3, )"
+        }
+      },
+      "AIGuiders.Cdp.ScriptableIde": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.67, )",
+        "resolved": "0.1.67",
+        "contentHash": "Q6ax+Vzv2B+cEnBbiOTI8I21v8+wxLlUfKnTANtXZoSkiZDJoVpKnkbWtCDkbsKKDtgyI/Yo8Jw8X3wsP7vdfQ==",
+        "dependencies": {
+          "AIGuiders.Cdp.Evidence": "0.1.1",
+          "AIGuiders.Cdp.PackageIntelligence": "0.1.1",
+          "AIGuiders.Platform.Execution.Configurations.Project.Sources": "0.32.4",
+          "AIGuiders.Platform.Execution.Configurations.Workspace.Sources": "0.32.4",
+          "AIGuiders.Platform.Execution.Documentation.Correspondence.Resolve": "0.32.4",
+          "AIGuiders.Platform.Execution.Language.CSharp.Relations": "0.32.4",
+          "AIGuiders.Platform.Execution.Language.Xml.Relations": "0.32.4",
+          "AIGuiders.Platform.Execution.LanguageIntelligence.Relations": "0.32.4",
+          "AIGuiders.Platform.Navigation.Code": "0.32.4",
+          "AIGuiders.Platform.Notations.Bracket": "0.32.4",
+          "Microsoft.CodeAnalysis.CSharp.Scripting": "5.3.0",
+          "Tomlyn": "2.10.1"
         }
       },
       "AIGuiders.Platform.Execution.Presentation.Binding": {
@@ -1318,6 +1798,18 @@
         "dependencies": {
           "Microsoft.CodeAnalysis.Analyzers": "5.9.0",
           "Microsoft.CodeAnalysis.Common": "[5.12.0]"
+        }
+      },
+      "Microsoft.CodeAnalysis.CSharp.Scripting": {
+        "type": "CentralTransitive",
+        "requested": "[5.12.0, )",
+        "resolved": "5.12.0",
+        "contentHash": "OuIiuBReOEp9pt6xWItM0tM6RDWigemmDkcV2yEzx6YMoWxfaogSpZUZQRciGAYA6H+KR4ZnTEZPc0YiyGVCSA==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "5.9.0",
+          "Microsoft.CodeAnalysis.CSharp": "[5.12.0]",
+          "Microsoft.CodeAnalysis.Common": "[5.12.0]",
+          "Microsoft.CodeAnalysis.Scripting.Common": "[5.12.0]"
         }
       },
       "Microsoft.Data.SqlClient": {
