@@ -126,11 +126,18 @@
     <!-- The Windows install's hooks: what its installer and uninstaller ask of Passenger.exe (Installation.cs). -->
     <PackageReference Include="Velopack" />
     <!-- Presentation topology IR, notation parser, display binding and JSON/TOML sources for multi-window layout. -->
+    <PackageReference Include="AIGuiders.Platform.Modeling.Core" />
+    <PackageReference Include="AIGuiders.Platform.Modeling.Paths" />
+    <PackageReference Include="AIGuiders.Platform.Modeling.Graphs" />
+    <PackageReference Include="AIGuiders.Platform.Modeling.Ide.Session" />
     <PackageReference Include="AIGuiders.Platform.Modeling.Presentation" />
+    <PackageReference Include="AIGuiders.Platform.Modeling.Cockpit.Cds" />
     <PackageReference Include="AIGuiders.Platform.Execution.Sources" />
     <PackageReference Include="AIGuiders.Platform.Execution.Sources.File" />
     <PackageReference Include="AIGuiders.Platform.Execution.Sources.Json" />
     <PackageReference Include="AIGuiders.Platform.Execution.Sources.Toml" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Graphs.Mermaid" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Ide.Session.Sources" />
     <PackageReference Include="AIGuiders.Platform.Combinations" />
     <PackageReference Include="AIGuiders.Platform.Combinations.Overlay" />
     <PackageReference Include="AIGuiders.Platform.Combinations.Sources" />

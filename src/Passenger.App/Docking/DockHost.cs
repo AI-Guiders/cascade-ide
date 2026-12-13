@@ -400,6 +400,16 @@ public sealed class DockHost : Grid
     /// <summary>Active display groups parsed from <see cref="TopologyWire"/>.</summary>
     public IReadOnlyList<PresentationDisplayGroup> ActiveGroups => activeGroups;
 
+    /// <summary>CDS display inventory projected from the active topology and registered tool windows.</summary>
+    public AIGuiders.Platform.Modeling.Cockpit.Cds.DisplayInventory DisplayInventory =>
+        CockpitDisplayCdsAdapter.BuildInventory(topologyWire, topologyGrammar, windows);
+
+    /// <summary>Routes an instrument attention request through <see cref="CockpitDisplayCdsAdapter"/>.</summary>
+    public AIGuiders.Platform.Modeling.Cockpit.Cds.DisplayAttentionDecision RouteInstrumentAttention(
+        [IdentifierOf(typeof(ToolWindowIds))] string id,
+        bool showFace) =>
+        CockpitDisplayCdsAdapter.RouteAttention(DisplayInventory, this[id], showFace);
+
     /// <summary>Open satellite cockpit windows while in a multi-host topology.</summary>
     public IReadOnlyList<IdeWindow> CockpitWindows => [.. cockpits.Values];
 
@@ -1099,7 +1109,8 @@ public sealed class DockHost : Grid
         CockpitHostWindow? targetCockpit = null;
         if (window.Mode == ToolMode.Docked && !AnchorHostedInMain(window.Anchor))
         {
-            AttentionDisplayRole role = CockpitRoleOf(window.Anchor);
+            AIGuiders.Platform.Modeling.Cockpit.Cds.DisplayAttentionDecision decision = RouteInstrumentAttention(id, forward);
+            AttentionDisplayRole role = decision.Accepted ? decision.DisplayRole : CockpitRoleOf(window.Anchor);
             targetCockpit = cockpits.Values.FirstOrDefault(c => c.Group.Slots.Any(s => s.Zone == role));
             if (targetCockpit is not null)
             {

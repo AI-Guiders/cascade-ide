@@ -137,6 +137,11 @@ public sealed class CockpitTopologyTests
             Assert.True(window.DockHost.IsCockpit);
             Assert.Equal(2, window.DockHost.CockpitWindows.Count);
             Assert.Equal(2, opened.Count);
+            AIGuiders.Platform.Modeling.Cockpit.Cds.DisplayAttentionDecision cdsBuild =
+                window.DockHost.RouteInstrumentAttention(ToolWindowIds.Build, showFace: true);
+            Assert.True(cdsBuild.Accepted);
+            Assert.Equal(AttentionDisplayRole.Mfd, cdsBuild.DisplayRole);
+            Assert.Equal(AIGuiders.Platform.Modeling.Cockpit.Cds.DisplayRoutingReason.RoutedDisplay, cdsBuild.RoutingReason);
             Assert.Equal(0, window.DockHost.ColumnDefinitions[0].ActualWidth);
             Assert.Equal(0, window.DockHost.ColumnDefinitions[1].ActualWidth);
             Assert.Equal(0, window.DockHost.ColumnDefinitions[5].ActualWidth);

@@ -1,4 +1,3 @@
-using System.Globalization;
 using AIGuiders.Platform.Execution.Cockpit.Channels.EnvironmentReadiness;
 using AIGuiders.Platform.Execution.Cockpit.Channels.EnvironmentReadiness.ComputingUnits;
 using AIGuiders.Platform.Execution.Cockpit.Channels.IdeHealth;
@@ -8,19 +7,23 @@ using AIGuiders.Platform.Execution.Cockpit.DataAcquisition;
 using AIGuiders.Platform.Execution.Cockpit.DataBus;
 using AIGuiders.Platform.Execution.Cockpit.Transport;
 using AIGuiders.Platform.Modeling.Cockpit.DataBus;
+using AIGuiders.Platform.Modeling.Core.Identity;
+using Microsoft.FSharp.Core;
 using Passenger.App.CSharp;
 using Passenger.App.Debugging;
 using Passenger.App.Editors;
 using Passenger.App.Run;
 using Passenger.App.Testing;
 using Passenger.App.Vcs;
+using Passenger.Core;
+using Passenger.Vcs;
 
 namespace Passenger.App.Docking;
 
 /// <summary>External Cockpit telemetry host: attaches DAL listeners (<see cref="IDataAcquisition"/>) to Passenger's
-/// session controllers without touching their internals, feeds <see cref="InMemoryDataBus"/> +
-/// <see cref="BoundedIngressBus{TEvent}"/>, and computes <see cref="IdeHealthOutputSnapshot"/> and
-/// <see cref="EnvironmentReadinessSnapshot"/>.</summary>
+/// session controllers without touching their internals, publishes pure F# domain events to <see cref="InMemoryDataBus"/> +
+/// <see cref="BoundedIngressBus{TEvent}"/>, computes <see cref="IdeHealthOutputSnapshot"/> and
+/// <see cref="EnvironmentReadinessSnapshot"/>, and hosts <see cref="CockpitSessionGraphHost"/>.</summary>
 public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
 {
     private readonly InMemoryDataBus dataBus = new(asynchronousDispatch: false);
@@ -29,12 +32,15 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
     private readonly List<Action> unbind = [];
     private string? activeSolutionOrProject;
     private IdeHostStateChanged latestIdeHost = IdeHostStateChanged.Empty;
+    private int gitEpoch;
     private bool disposed;
 
     public CockpitTelemetryHost(EditorArea editors)
     {
         healthUnit = new IdeHealthSnapshotUnit(dataBus);
         CodeCenter = new CodeCenterDocumentTracker(editors);
+        SessionGraph = new CockpitSessionGraphHost();
+        CodeCenter.SessionUpdated += (_, update) => SessionGraph.RecordDocumentRevision(update.Document, update.Session);
         Health = IdeHealthOutputComposer.Compose(healthUnit.Build(IdeHealthChannelContext.Default));
     }
 
@@ -43,6 +49,8 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
     public BoundedIngressBus<IngressEvent> IngressBus => ingressBus;
 
     public CodeCenterDocumentTracker CodeCenter { get; }
+
+    public CockpitSessionGraphHost SessionGraph { get; }
 
     public IdeHealthOutputSnapshot Health { get; private set; }
 
@@ -60,25 +68,20 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
 
         EventHandler<BuildOutcome> onBuildFinished = (_, outcome) =>
         {
-            int? exitCode = outcome.Status switch
+            BuildHealthStatus status = outcome.Status switch
             {
-                BuildStatus.Succeeded => 0,
-                BuildStatus.Failed => 1,
-                _ => null,
+                BuildStatus.Succeeded => BuildHealthStatus.NewBuildSucceeded(FSharpOption<int>.Some(0)),
+                BuildStatus.Failed => BuildHealthStatus.NewBuildFailed(FSharpOption<int>.Some(1)),
+                BuildStatus.Stopped or BuildStatus.NotStarted => BuildHealthStatus.NewBuildFailed(FSharpOption<int>.None),
+                _ => BuildHealthStatus.BuildIdle,
             };
-            bool? succeeded = outcome.Status switch
-            {
-                BuildStatus.Succeeded => true,
-                BuildStatus.Failed or BuildStatus.NotStarted or BuildStatus.Stopped => false,
-                _ => null,
-            };
-            PublishAndRefresh("build", "finished", new BuildStateChanged(false, exitCode, succeeded));
+            PublishAndRefresh("build", "finished", new BuildStatusEvent(status));
         };
         EventHandler<string> onBuildLine = (_, _) =>
         {
             if (buildRun.IsBuilding)
             {
-                PublishAndRefresh("build", "started", new BuildStateChanged(true, null, null));
+                PublishAndRefresh("build", "started", new BuildStatusEvent(BuildHealthStatus.BuildRunning));
             }
         };
         buildRun.BuildFinished += onBuildFinished;
@@ -89,15 +92,15 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
             session.Builder.Line -= onBuildLine;
         });
 
-        EventHandler onTests = (_, _) => PublishTests(session.Tests);
-        EventHandler<RunSummary> onTestsRan = (_, _) => PublishTests(session.Tests);
-        session.Tests.Changed += onTests;
-        session.Tests.BusyChanged += onTests;
+        EventHandler onTestsBusy = (_, _) => PublishTests(session.Tests, summary: null);
+        EventHandler<RunSummary> onTestsRan = (_, summary) => PublishTests(session.Tests, summary);
+        session.Tests.Changed += onTestsBusy;
+        session.Tests.BusyChanged += onTestsBusy;
         session.Tests.Ran += onTestsRan;
         unbind.Add(() =>
         {
-            session.Tests.Changed -= onTests;
-            session.Tests.BusyChanged -= onTests;
+            session.Tests.Changed -= onTestsBusy;
+            session.Tests.BusyChanged -= onTestsBusy;
             session.Tests.Ran -= onTestsRan;
         });
 
@@ -117,7 +120,11 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
         session.Vcs.Changed += onVcsChanged;
         unbind.Add(() => session.Vcs.Changed -= onVcsChanged);
 
-        EventHandler onWorkspace = (_, _) => PublishStartupProject(session);
+        EventHandler onWorkspace = (_, _) =>
+        {
+            PublishStartupProject(session);
+            SessionGraph.RefreshWorkspace(session);
+        };
         session.WorkspaceChanged += onWorkspace;
         session.Configurations.Changed += onWorkspace;
         unbind.Add(() =>
@@ -129,7 +136,7 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
         if (session.CSharp is { } csharp)
         {
             EventHandler onCSharp = (_, _) => PublishIdeHost(csharp);
-            EventHandler<Core.Words> onCSharpStopped = (_, _) => PublishIdeHost(csharp);
+            EventHandler<Words> onCSharpStopped = (_, _) => PublishIdeHost(csharp);
             csharp.StateChanged += onCSharp;
             csharp.ProjectsLoaded += onCSharp;
             csharp.Stopped += onCSharpStopped;
@@ -147,10 +154,11 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
         }
 
         PublishStartupProject(session);
-        PublishTests(session.Tests);
+        SessionGraph.RefreshWorkspace(session);
+        PublishTests(session.Tests, summary: null);
         PublishDebug(session.Debug);
         PublishGit(session.Vcs);
-        PublishAndRefresh("build", "bind", new BuildStateChanged(buildRun.IsBuilding, null, null));
+        PublishAndRefresh("build", "bind", new BuildStatusEvent(buildRun.IsBuilding ? BuildHealthStatus.BuildRunning : BuildHealthStatus.BuildIdle));
     }
 
     public async Task<EnvironmentReadinessSnapshot> RefreshReadinessAsync(
@@ -205,10 +213,27 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
         unbind.Clear();
     }
 
-    private void PublishTests(TestController tests)
+    private void PublishTests(TestController tests, RunSummary? summary)
     {
-        string summary = tests.Summary.English;
-        PublishAndRefresh("tests", "state", new TestsStateChanged(summary, 0));
+        TestRunStatus status;
+        if (tests.IsBusy)
+        {
+            status = TestRunStatus.TestsRunning;
+        }
+        else if (summary is { Outcomes.Count: > 0 })
+        {
+            int passed = summary.Outcomes.Count(o => o.State == TestState.Passed);
+            int failed = summary.Outcomes.Count(o => o.State == TestState.Failed);
+            int total = summary.Outcomes.Count;
+            status = failed > 0
+                ? TestRunStatus.NewTestsFailed(failed, passed, total)
+                : TestRunStatus.NewTestsPassed(passed, total);
+        }
+        else
+        {
+            status = TestRunStatus.TestsIdle;
+        }
+        PublishAndRefresh("tests", "state", new TestsStatusEvent(status));
     }
 
     private void PublishDebug(DebugController debug)
@@ -216,6 +241,7 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
         DebugSession? active = debug.Session;
         bool hasActive = debug.IsDebugging || active is not null;
         bool stopped = active?.State == DebugState.Paused;
+        DebugHealthStatus status = AIGuiders.Platform.Modeling.Cockpit.Channels.IdeHealth.classifyDebug(hasActive, stopped, 0, 0);
         DebugSessionSnapshot snapshot = new(
             hasActive,
             stopped,
@@ -226,32 +252,64 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
             [],
             [],
             0);
-        PublishAndRefresh("debug", "state", new DebugStateChanged(snapshot));
+        PublishAndRefresh("debug", "state", new DebugStatusEvent(status, snapshot));
     }
 
     private void PublishGit(VcsController vcs)
     {
-        if (vcs.Repository is null)
+        if (vcs.Repository is not { } repo)
         {
-            PublishAndRefresh("git", "none", new GitStateChanged("Git: —", "GIT · —"));
+            gitEpoch++;
+            SessionGraph.RefreshGit([], null);
+            PublishAndRefresh("git", "none", new GitStatusEvent(GitWorkingTreeStatus.NoRepository));
             return;
         }
-        string branch = string.IsNullOrWhiteSpace(vcs.Branch) ? "HEAD" : vcs.Branch;
+
+        BranchName branch = BranchNameModule.create(vcs.Branch);
+        PublishGitSnapshot(vcs, branch, "status");
+
+        int epoch = ++gitEpoch;
+        IdeErrors.Observe(RefreshGitHistoryAsync(repo, vcs, branch, epoch));
+    }
+
+    private async Task RefreshGitHistoryAsync(Git repo, VcsController vcs, BranchName branch, int epoch)
+    {
+        CommitInfo? head = await repo.HeadAsync();
+        IReadOnlyList<CommitInfo> commits = await repo.LogAsync(most: 64);
+        UiThread.Post(() =>
+        {
+            if (disposed || epoch != gitEpoch)
+            {
+                return;
+            }
+            SessionGraph.RefreshGit(commits, head);
+            PublishGitSnapshot(vcs, branch, "graph");
+        });
+    }
+
+    private void PublishGitSnapshot(VcsController vcs, BranchName branch, string verb)
+    {
         int changes = vcs.Changes.Count;
-        string line = changes > 0 ? string.Create(CultureInfo.InvariantCulture, $"Git: {branch} ({changes})") : $"Git: {branch}";
-        string shortLine = changes > 0 ? string.Create(CultureInfo.InvariantCulture, $"GIT · {branch} · {changes}") : $"GIT · {branch}";
-        PublishAndRefresh("git", "status", new GitStateChanged(line, shortLine));
+        FSharpOption<Identity<GitCommit, Sha256>> headOpt = SessionGraph.CurrentGitPin.Commit ?? FSharpOption<Identity<GitCommit, Sha256>>.None;
+        GitWorkingTreeStatus status = changes > 0
+            ? GitWorkingTreeStatus.NewDirty(branch, changes, headOpt)
+            : GitWorkingTreeStatus.NewClean(branch, headOpt);
+        PublishAndRefresh("git", verb, new GitStatusEvent(status));
     }
 
     private void PublishStartupProject(ProjectSession session)
     {
-        string projectPath = session.Configurations.Chosen?.Project
+        string? projectPath = session.Configurations.Chosen?.Project
             ?? session.Workspace?.Solution?.Path
             ?? session.Projects.FirstOrDefault()?.Path
-            ?? session.Folder
-            ?? string.Empty;
+            ?? session.Folder;
         activeSolutionOrProject = string.IsNullOrWhiteSpace(projectPath) ? null : projectPath;
-        PublishAndRefresh("workspace", "startup", new StartupProjectPathChanged(projectPath));
+        FSharpOption<AIGuiders.Platform.Modeling.Core.Identity.ProjectId> projectOpt =
+            string.IsNullOrWhiteSpace(projectPath)
+                ? FSharpOption<AIGuiders.Platform.Modeling.Core.Identity.ProjectId>.None
+                : FSharpOption<AIGuiders.Platform.Modeling.Core.Identity.ProjectId>.Some(
+                    AIGuiders.Platform.Modeling.Core.Identity.ProjectIdModule.fromAbsolute(projectPath));
+        PublishAndRefresh("workspace", "startup", new StartupProjectEvent(projectOpt));
     }
 
     private void PublishIdeHost(CSharpService csharp)
