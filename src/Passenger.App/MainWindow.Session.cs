@@ -386,7 +386,12 @@ public partial class MainWindow
         buildRun.ShowBindings();
         Dock[ToolWindowIds.Problems].Title = ToolWindowTitles.Problems;
         Explorer.Tree.Unloaded = next.Unloaded;
-        next.CSharpChanged += (_, _) => WhileBound(next, () => OnCSharpChanged(next.CSharp));
+        next.CSharpChanged += (_, _) => WhileBound(next, () =>
+        {
+            OnCSharpChanged(next.CSharp);
+            cockpitTelemetry.Bind(next, buildRun);
+        });
+        cockpitTelemetry.Bind(next, buildRun);
         next.Xaml.ProjectChanged += (_, project) => WhileBound(next, () => assist.XamlProjectRead(project));
         next.MSBuild.Message += (_, message) => WhileBound(next, () => status.Text = message);
         if (next.Web is { } web)

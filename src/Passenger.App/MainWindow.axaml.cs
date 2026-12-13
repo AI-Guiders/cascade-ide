@@ -73,6 +73,11 @@ public partial class MainWindow : IdeWindow
     /// <summary>The session's builds and runs as this window shows them, made for each session it binds.</summary>
     private BuildRunController buildRun;
 
+    /// <summary>External Cockpit DataBus, BoundedIngressBus, IdeHealth/EnvironmentReadiness channels, and CodeCenter sessions.</summary>
+    private readonly Docking.CockpitTelemetryHost cockpitTelemetry;
+
+    public Docking.CockpitTelemetryHost CockpitTelemetry => cockpitTelemetry;
+
     public MainWindow()
     {
         UiThread.Own();
@@ -300,6 +305,8 @@ public partial class MainWindow : IdeWindow
             }
         };
         testGutter = new Testing.TestGutter(Bottom.TestTree);
+        cockpitTelemetry = new Docking.CockpitTelemetryHost(Editors);
+        Closed += (_, _) => cockpitTelemetry.Dispose();
         Bind(session);
         Bottom.Run.OfferWhenEmpty(WindowWords.RunOutputShowsHere, AppActions.RunProgram, ActionTitles.RunProgram);
         Bottom.Build.OfferWhenEmpty(WindowWords.BuildOutputShowsHere, AppActions.Build, ActionTitles.Build);
