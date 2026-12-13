@@ -2,6 +2,7 @@ using AIGuiders.Platform.Notations.Presentation.Topology;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
+using Passenger.App.ToolWindows;
 using Passenger.Editor;
 using AttentionDisplayRole = AIGuiders.Platform.Modeling.Presentation.AttentionDisplayRole;
 using ZoneComposeKind = AIGuiders.Platform.Modeling.Presentation.ZoneComposeKind;
@@ -11,8 +12,9 @@ namespace Passenger.App.Docking;
 /// <summary>Dedicated top-level satellite display host window for any non-Forward display group: renders a single
 /// <see cref="ToolPane"/> (<c>OneOf</c>) for <c>(P)</c>, <c>(M)</c>, <c>(P/M)</c> or a weighted <c>Split</c> grid for
 /// <c>(P+M)</c>.</summary>
-internal sealed class CockpitHostWindow : IdeWindow
+internal sealed class CockpitHostWindow : IdeWindow, ToolTabs.ITabbed
 {
+    private readonly DockHost dock;
     private readonly List<(AttentionDisplayRole Role, ToolPane Pane)> slotPanes = [];
     private bool closingQuietly;
     private bool closingWithOwner;
@@ -22,8 +24,10 @@ internal sealed class CockpitHostWindow : IdeWindow
         int hostIndex,
         PresentationDisplayGroup group,
         PixelRect? kept,
-        CockpitFrame frame) : base(asks: false)
+        CockpitFrame frame,
+        bool maximizeOnScreen = false) : base(asks: false)
     {
+        this.dock = dock;
         HostIndex = hostIndex;
         Group = group;
         Role = group.Slots[0].Zone;
@@ -41,6 +45,10 @@ internal sealed class CockpitHostWindow : IdeWindow
             Position = frame.Position;
             (Width, Height) = (frame.Size.Width, frame.Size.Height);
             FitWithin(frame.WorkingArea, frame.Scaling, keepPlace: true);
+            if (maximizeOnScreen)
+            {
+                ShowsIn(WindowState.Maximized);
+            }
         }
 
         Content = BuildHostContent(dock, group);
@@ -111,6 +119,10 @@ internal sealed class CockpitHostWindow : IdeWindow
         closingQuietly = true;
         Close();
     }
+
+    public bool StepTab(int delta) => dock.CycleCockpitPage(Role, delta);
+
+    public bool CloseTab() => false;
 
     private Control BuildHostContent(DockHost dock, PresentationDisplayGroup group)
     {

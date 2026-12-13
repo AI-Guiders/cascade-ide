@@ -708,7 +708,8 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
 
     private static string? InnerCommandId(IDictionary<string, JsonElement>? arguments) =>
         arguments is not null && arguments.TryGetValue("command_id", out JsonElement cmd) && cmd.ValueKind == JsonValueKind.String
-            ? cmd.GetString()?.Trim()
+            && cmd.GetString()?.Trim() is { Length: > 0 } raw
+            ? IdeCommandPlane.ResolveToolAlias(raw)
             : null;
 
     private static IDictionary<string, JsonElement>? InnerArgs(IDictionary<string, JsonElement>? arguments)

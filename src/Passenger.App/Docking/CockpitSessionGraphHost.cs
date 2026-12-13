@@ -24,19 +24,17 @@ public sealed record CommitGraphEdge(
 
 /// <summary>Connects Passenger's <see cref="ProjectSession"/>, <see cref="VcsController"/> (<see cref="CommitGraph"/>),
 /// and <see cref="CodeCenterDocumentTracker"/> to <c>Modeling.Ide.Session</c> (<see cref="SolutionGraph"/>,
-/// <see cref="WorkspaceGraph"/>, <see cref="RevisionLedger"/>, <see cref="GitPin"/>), <c>Modeling.Graphs</c>
-/// (<see cref="GraphTraversal"/>, <see cref="GraphLayout"/>, <see cref="GraphProjection"/>), and
-/// <c>Execution.Graphs.Mermaid</c>.</summary>
+/// <see cref="WorkspaceGraph"/>, <see cref="RevisionLedger"/>, <see cref="GitPin"/>), <c>Modeling.Graphs</c> via
+/// <see cref="GraphBuilder"/>, and <c>Execution.Graphs.Mermaid</c>.</summary>
 public sealed class CockpitSessionGraphHost
 {
     public CockpitSessionGraphHost()
     {
-        SolutionGraph = AIGuiders.Platform.Modeling.Ide.Session.SolutionGraphModule.create(
+        SolutionGraph = SolutionGraphModule.create(
             LogicalPath.Empty,
             FSharpList<ProjectNode>.Empty,
             FSharpList<Relation>.Empty);
-        ProjectGraph = Graph.empty<AIGuiders.Platform.Modeling.Core.Identity.ProjectId, ProjectNode, Relation>();
-        GitGraph = Graph.empty<Identity<GitCommit, Sha256>, CommitInfo, CommitGraphEdge>();
+        GitGraph = GraphBuilder.Empty<Identity<GitCommit, Sha256>, CommitInfo, CommitGraphEdge>();
         Ledger = RevisionLedgerModule.empty;
         CurrentGitPin = new GitPin(FSharpOption<Identity<GitCommit, Sha256>>.None);
     }
@@ -45,7 +43,7 @@ public sealed class CockpitSessionGraphHost
 
     public WorkspaceGraph? WorkspaceGraph { get; private set; }
 
-    public Graph<AIGuiders.Platform.Modeling.Core.Identity.ProjectId, ProjectNode, Relation> ProjectGraph { get; private set; }
+    public Graph<GraphNodeRef, SolutionGraphNode, Relation> Graph => SolutionGraph.Graph;
 
     public Graph<Identity<GitCommit, Sha256>, CommitInfo, CommitGraphEdge> GitGraph { get; private set; }
 
@@ -59,9 +57,7 @@ public sealed class CockpitSessionGraphHost
 
     public void RefreshWorkspace(ProjectSession session)
     {
-        SolutionGraph solutionGraph = BuildSolutionGraph(session);
-        SolutionGraph = solutionGraph;
-        ProjectGraph = BuildProjectGraph(solutionGraph);
+        SolutionGraph = BuildSolutionGraph(session);
 
         if (session.Folder is { Length: > 0 } folder && Directory.Exists(folder))
         {
@@ -108,10 +104,9 @@ public sealed class CockpitSessionGraphHost
             }
         }
 
-        GitGraph = Graph.create(
-            FuncConvert.FromFunc<CommitInfo, Identity<GitCommit, Sha256>>(c => byHash[c.Hash]),
-            FuncConvert.FromFunc<CommitGraphEdge, Tuple<Identity<GitCommit, Sha256>, Identity<GitCommit, Sha256>>>(
-                e => Tuple.Create(e.Child, e.Parent)),
+        GitGraph = GraphBuilder.Create(
+            (CommitInfo c) => byHash[c.Hash],
+            (CommitGraphEdge e) => (e.Child, e.Parent),
             commits,
             edges);
 
@@ -128,37 +123,32 @@ public sealed class CockpitSessionGraphHost
         {
             return;
         }
+        FileSystemPatch fsPatch = new(
+            FSharpList<TextReplacement>.Empty,
+            FSharpList<Tuple<string, string>>.Empty,
+            ListModule.OfSeq([Tuple.Create(document.Path, docSession.ProjectText())]),
+            FSharpList<string>.Empty);
+        SessionPatch patch = new(fsPatch, GraphStructurePatchModule.empty);
         Ledger = RevisionLedgerModule.append(
             InvalidationScope.FileChange,
             TransformClass.NewOther(document.Language.Id),
-            SessionPatchModule.empty,
+            patch,
             CurrentGitPin,
             Ledger);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public IReadOnlyList<AIGuiders.Platform.Modeling.Core.Identity.ProjectId> TopologicalProjectOrder()
-    {
-        FSharpResult<FSharpList<AIGuiders.Platform.Modeling.Core.Identity.ProjectId>, FSharpList<FSharpList<AIGuiders.Platform.Modeling.Core.Identity.ProjectId>>> sorted =
-            GraphTraversal.topologicalSort(ProjectGraph);
-        return sorted.IsOk ? [.. sorted.ResultValue] : [.. ProjectGraph.Nodes.Keys];
-    }
+    public IReadOnlyList<GraphNodeRef> TopologicalOrder() => GraphBuilder.TopologicalSort(Graph);
 
-    public IReadOnlyList<GridNode<AIGuiders.Platform.Modeling.Core.Identity.ProjectId>> PackProjectGrid()
-    {
-        GridLayoutOptions<AIGuiders.Platform.Modeling.Core.Identity.ProjectId> options =
-            GraphLayout.defaultGridOptions(FuncConvert.FromFunc<AIGuiders.Platform.Modeling.Core.Identity.ProjectId, string>(
-                id => AIGuiders.Platform.Modeling.Core.Identity.ProjectIdModule.path(id).Value));
-        return [.. GraphLayout.packGrid(options, ProjectGraph).Values];
-    }
+    public IReadOnlyList<GridNode<GraphNodeRef>> PackGrid() => GraphBuilder.PackGrid(Graph, FormatNodeId);
 
     public string ToSolutionMermaid()
     {
-        MermaidOptions<AIGuiders.Platform.Modeling.Core.Identity.ProjectId, ProjectNode, Relation> options =
-            GraphProjectionOptionsBuilder.CreateMermaid<AIGuiders.Platform.Modeling.Core.Identity.ProjectId, ProjectNode, Relation>(
-                nodeLabel: (id, _) => Path.GetFileNameWithoutExtension(AIGuiders.Platform.Modeling.Core.Identity.ProjectIdModule.path(id).Value),
-                nodeId: id => AIGuiders.Platform.Modeling.Core.Identity.ProjectIdModule.path(id).Value);
-        return GraphProjection.toMermaid(options, ProjectGraph);
+        MermaidOptions<GraphNodeRef, SolutionGraphNode, Relation> options =
+            GraphProjectionOptionsBuilder.CreateMermaid<GraphNodeRef, SolutionGraphNode, Relation>(
+                nodeLabel: FormatNodeLabel,
+                nodeId: FormatNodeId);
+        return GraphProjection.toMermaid(options, Graph);
     }
 
     public string ToGitMermaid()
@@ -175,6 +165,26 @@ public sealed class CockpitSessionGraphHost
         byte[] digest = SHA256.HashData(Encoding.UTF8.GetBytes(hash.Trim().ToLowerInvariant()));
         return Identity<GitCommit, Sha256>.NewIdentity(Sha256Module.create(digest));
     }
+
+    private static string FormatNodeId(GraphNodeRef nodeRef) => nodeRef switch
+    {
+        GraphNodeRef.SessionProject proj => $"p:{AIGuiders.Platform.Modeling.Core.Identity.ProjectIdModule.path(proj.Item).Value}",
+        GraphNodeRef.SessionCapability cap => $"c:{AIGuiders.Platform.Modeling.Core.Identity.ProjectIdModule.path(cap.Item1).Value}:{CapabilityKindModule.id(cap.Item2)}",
+        GraphNodeRef.Document doc => $"d:{doc.Item}",
+        _ => nodeRef.ToString(),
+    };
+
+    private static string FormatNodeLabel(GraphNodeRef nodeRef, SolutionGraphNode node) => node switch
+    {
+        SolutionGraphNode.Project proj => Path.GetFileNameWithoutExtension(proj.Item.AbsolutePath),
+        SolutionGraphNode.Capability cap => CapabilityKindModule.id(cap.Item2.Kind),
+        _ => nodeRef switch
+        {
+            GraphNodeRef.SessionProject proj => Path.GetFileNameWithoutExtension(AIGuiders.Platform.Modeling.Core.Identity.ProjectIdModule.path(proj.Item).Value),
+            GraphNodeRef.Document doc when doc.Item is DocumentRef.File f => Path.GetFileName(f.Item.Value),
+            _ => nodeRef.ToString(),
+        },
+    };
 
     private static SolutionGraph BuildSolutionGraph(ProjectSession session)
     {
@@ -198,7 +208,7 @@ public sealed class CockpitSessionGraphHost
         if (session.Workspace is not { } workspace)
         {
             LogicalPath emptyAnchor = session.Folder is { Length: > 0 } folder ? LogicalPath.Create(folder) : LogicalPath.Empty;
-            return AIGuiders.Platform.Modeling.Ide.Session.SolutionGraphModule.create(
+            return SolutionGraphModule.create(
                 emptyAnchor,
                 FSharpList<ProjectNode>.Empty,
                 FSharpList<Relation>.Empty);
@@ -236,34 +246,9 @@ public sealed class CockpitSessionGraphHost
         }
 
         LogicalPath anchor = LogicalPath.Create(workspace.Solution?.Path ?? workspace.Folder);
-        return AIGuiders.Platform.Modeling.Ide.Session.SolutionGraphModule.create(
+        return SolutionGraphModule.create(
             anchor,
             ListModule.OfSeq(nodes),
             ListModule.OfSeq(relations));
-    }
-
-    private static Graph<AIGuiders.Platform.Modeling.Core.Identity.ProjectId, ProjectNode, Relation> BuildProjectGraph(SolutionGraph solution)
-    {
-        List<Relation> projectEdges = [];
-        foreach (Relation rel in ListModule.ToSeq(solution.Relations))
-        {
-            if (rel.Type == RelationType.ProjectRef
-                && rel.From is GraphNodeRef.SessionProject
-                && rel.To is GraphNodeRef.SessionProject)
-            {
-                projectEdges.Add(rel);
-            }
-        }
-
-        return Graph.create(
-            FuncConvert.FromFunc<ProjectNode, AIGuiders.Platform.Modeling.Core.Identity.ProjectId>(p => p.Id),
-            FuncConvert.FromFunc<Relation, Tuple<AIGuiders.Platform.Modeling.Core.Identity.ProjectId, AIGuiders.Platform.Modeling.Core.Identity.ProjectId>>(r =>
-            {
-                AIGuiders.Platform.Modeling.Core.Identity.ProjectId from = ((GraphNodeRef.SessionProject)r.From).Item;
-                AIGuiders.Platform.Modeling.Core.Identity.ProjectId to = ((GraphNodeRef.SessionProject)r.To).Item;
-                return Tuple.Create(from, to);
-            }),
-            solution.Projects,
-            projectEdges);
     }
 }

@@ -33,6 +33,9 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
     private string? activeSolutionOrProject;
     private IdeHostStateChanged latestIdeHost = IdeHostStateChanged.Empty;
     private int gitEpoch;
+    private bool lastSuggestedBuildRunning;
+    private bool lastSuggestedTestsRunning;
+    private bool lastSuggestedDebugPaused;
     private bool disposed;
 
     public CockpitTelemetryHost(EditorArea editors)
@@ -58,6 +61,8 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
 
     public event EventHandler<IdeHealthOutputSnapshot>? HealthChanged;
 
+    public event EventHandler<string>? SuggestedMfdPage;
+
     public void Bind(ProjectSession session, BuildRunController buildRun)
     {
         if (disposed)
@@ -68,6 +73,7 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
 
         EventHandler<BuildOutcome> onBuildFinished = (_, outcome) =>
         {
+            lastSuggestedBuildRunning = false;
             BuildHealthStatus status = outcome.Status switch
             {
                 BuildStatus.Succeeded => BuildHealthStatus.NewBuildSucceeded(FSharpOption<int>.Some(0)),
@@ -76,12 +82,21 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
                 _ => BuildHealthStatus.BuildIdle,
             };
             PublishAndRefresh("build", "finished", new BuildStatusEvent(status));
+            if (outcome.Status == BuildStatus.Failed)
+            {
+                SuggestedMfdPage?.Invoke(this, ToolWindowIds.Build);
+            }
         };
         EventHandler<string> onBuildLine = (_, _) =>
         {
             if (buildRun.IsBuilding)
             {
                 PublishAndRefresh("build", "started", new BuildStatusEvent(BuildHealthStatus.BuildRunning));
+                if (!lastSuggestedBuildRunning)
+                {
+                    lastSuggestedBuildRunning = true;
+                    SuggestedMfdPage?.Invoke(this, ToolWindowIds.Build);
+                }
             }
         };
         buildRun.BuildFinished += onBuildFinished;
@@ -219,18 +234,29 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
         if (tests.IsBusy)
         {
             status = TestRunStatus.TestsRunning;
+            if (!lastSuggestedTestsRunning)
+            {
+                lastSuggestedTestsRunning = true;
+                SuggestedMfdPage?.Invoke(this, ToolWindowIds.Tests);
+            }
         }
         else if (summary is { Outcomes.Count: > 0 })
         {
+            lastSuggestedTestsRunning = false;
             int passed = summary.Outcomes.Count(o => o.State == TestState.Passed);
             int failed = summary.Outcomes.Count(o => o.State == TestState.Failed);
             int total = summary.Outcomes.Count;
             status = failed > 0
                 ? TestRunStatus.NewTestsFailed(failed, passed, total)
                 : TestRunStatus.NewTestsPassed(passed, total);
+            if (failed > 0)
+            {
+                SuggestedMfdPage?.Invoke(this, ToolWindowIds.Tests);
+            }
         }
         else
         {
+            lastSuggestedTestsRunning = false;
             status = TestRunStatus.TestsIdle;
         }
         PublishAndRefresh("tests", "state", new TestsStatusEvent(status));
@@ -253,6 +279,15 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
             [],
             0);
         PublishAndRefresh("debug", "state", new DebugStatusEvent(status, snapshot));
+        if (stopped && !lastSuggestedDebugPaused)
+        {
+            lastSuggestedDebugPaused = true;
+            SuggestedMfdPage?.Invoke(this, ToolWindowIds.Debug);
+        }
+        else if (!stopped)
+        {
+            lastSuggestedDebugPaused = false;
+        }
     }
 
     private void PublishGit(VcsController vcs)

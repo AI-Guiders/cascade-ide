@@ -167,6 +167,37 @@ public sealed class CockpitTopologyTests
             Assert.Contains(window.StructureView, window.DockHost.CockpitWindows.SelectMany(h => h.GetVisualDescendants()));
             Assert.Equal(0, window.DockHost.ColumnDefinitions[1].ActualWidth);
 
+            // Situational & command-driven MFD page switching keeps Forward editor focus when requested quietly.
+            window.DockHost.SelectCockpitPage(ToolWindowIds.Problems, activateHost: false);
+            Ui.Settle();
+            Assert.Equal(ToolWindowIds.Problems, window.DockHost.ActiveCockpitPage(AttentionDisplayRole.Mfd)?.Id);
+            Assert.True(window.DockHost.CycleCockpitPage(AttentionDisplayRole.Mfd, 1));
+            Ui.Settle();
+            Assert.NotEqual(ToolWindowIds.Problems, window.DockHost.ActiveCockpitPage(AttentionDisplayRole.Mfd)?.Id);
+
+            // CascadeIDE Ctrl+K melody (e r s -> Problems immediate; g s Enter -> Git after prefix disambiguation) & Ctrl+Q command palette.
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Press(window, "control K");
+            Ui.Press(window, "E");
+            Ui.Press(window, "R");
+            Ui.Press(window, "S");
+            Ui.Settle();
+            Assert.Equal(ToolWindowIds.Problems, window.DockHost.ActiveCockpitPage(AttentionDisplayRole.Mfd)?.Id);
+
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Press(window, "control K");
+            Ui.Press(window, "G");
+            Ui.Press(window, "S");
+            Ui.Press(window, "ENTER");
+            Ui.Settle();
+            Assert.Equal(ToolWindowIds.Git, window.DockHost.ActiveCockpitPage(AttentionDisplayRole.Mfd)?.Id);
+
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Press(window, "control Q");
+            Ui.WaitFor(() => window.Popup is Passenger.App.Navigation.ActionPopup, "Ctrl+Q Command Palette to open");
+            Ui.Press(window, "ESCAPE");
+            Ui.Settle();
+
             // Switching back to Compact closes P and M quietly and restores MainWindow's docked layout.
             IReadOnlyList<IdeWindow> previous = window.DockHost.CockpitWindows;
             window.ApplySettings(window.Settings with { Topology = WorkspaceTopology.Compact });

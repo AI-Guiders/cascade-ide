@@ -27,7 +27,9 @@ public sealed class ActionPopup : SearchPopup<IdeAction>
 
     protected override void QueryChanged()
     {
-        IReadOnlyList<IdeAction> found = actions.Find(Query);
+        IReadOnlyList<IdeAction> found = Docking.CascadeChordHost.TryResolveActionIds(Query, out IReadOnlyList<string> melodyIds)
+            ? [.. melodyIds.Select(id => actions[id]).OfType<IdeAction>()]
+            : actions.Find(Query);
         // What can run now first, each part in the order the words found it, or by group with nothing typed.
         ILookup<bool, IdeAction> runs = found.ToLookup(action => action.CanRun(context));
         IEnumerable<IdeAction> runnable = runs[true];

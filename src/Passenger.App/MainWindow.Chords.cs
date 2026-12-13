@@ -11,6 +11,7 @@ namespace Passenger.App;
 public partial class MainWindow
 {
     private readonly DispatcherTimer chordWait = new() { Interval = TimeSpan.FromSeconds(new Passenger.App.Settings.AppSettings().ChordWaitSeconds) };
+    private Docking.CascadeChordHost? cascadeChords;
     private Words? chordMessage;
     private (Words? Text, Run.ProblemSeverity? Severity, StatusPlace? Place) beforeChord;
 
@@ -18,7 +19,23 @@ public partial class MainWindow
     {
         // A click, a move of the focus and a window left forget it in every window of the IDE's (IdeKeys).
         chordWait.Tick += (_, _) => keys.Reset();
-        keys.PendingChanged += (_, _) => ShowChord();
+        keys.PendingChanged += (_, _) =>
+        {
+            ShowChord();
+            if (keys.Pending is null && cascadeChords?.IsSuppressingRiderReset != true)
+            {
+                cascadeChords?.Disarm();
+            }
+        };
+        cascadeChords = new Docking.CascadeChordHost(this, ShowCascadeChordStatus);
+        AddHandler(Avalonia.Input.InputElement.PointerPressedEvent, (_, _) =>
+        {
+            if (cascadeChords?.IsArmed == true)
+            {
+                cascadeChords.Disarm();
+            }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        Deactivated += (_, _) => cascadeChords?.Disarm();
     }
 
     /// <summary>The chord's message in the status bar while it waits, and the message it covered back once it ends.</summary>
@@ -31,6 +48,25 @@ public partial class MainWindow
             chordMessage = ChordMessage(first);
             status.Text = chordMessage;
             chordWait.Start();
+            return;
+        }
+        if (chordMessage is not null && status.Text == chordMessage)
+        {
+            status.SayAgain(beforeChord);
+        }
+        chordMessage = null;
+    }
+
+    private void ShowCascadeChordStatus(Words? text)
+    {
+        if (text is not null)
+        {
+            if (chordMessage is null)
+            {
+                beforeChord = status.Said;
+            }
+            chordMessage = text;
+            status.Text = text;
             return;
         }
         if (chordMessage is not null && status.Text == chordMessage)

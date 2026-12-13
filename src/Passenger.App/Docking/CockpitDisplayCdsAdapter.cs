@@ -8,14 +8,33 @@ using PresentationTopology = AIGuiders.Platform.IntermediateRepresentation.Prese
 namespace Passenger.App.Docking;
 
 /// <summary>CDS display &amp; attention-routing adapter over <see cref="DisplayCds"/> for <see cref="DockHost"/>:
-/// builds <see cref="DisplayInventory"/> from the active <see cref="PresentationTopology"/> and routes
-/// <see cref="ToolWindow"/> attention through <see cref="DisplayCds.routeAttention"/>.</summary>
+/// builds <see cref="DisplayInventory"/> from the active <see cref="PresentationTopology"/> + TOML instrument overrides
+/// and routes <see cref="ToolWindow"/> attention through <see cref="DisplayCds.routeAttention"/>.</summary>
 public static class CockpitDisplayCdsAdapter
 {
+    public static AttentionDisplayRole SelectDisplayRole(ToolWindow window, CascadeDisplayDocument? config)
+    {
+        if (config?.Display?.Instruments is { Count: > 0 } overrides
+            && overrides.TryGetValue(window.Id, out string? configuredRole)
+            && TryParseRole(configuredRole, out AttentionDisplayRole parsed))
+        {
+            return parsed;
+        }
+        return RoleOf(window.Anchor);
+    }
+
     public static DisplayInventory BuildInventory(
         string? wire,
         TopologyGrammar? grammar,
-        IReadOnlyList<ToolWindow> windows)
+        IReadOnlyList<ToolWindow> windows) =>
+        BuildInventory(wire, grammar, windows, config: null, activeTools: null);
+
+    public static DisplayInventory BuildInventory(
+        string? wire,
+        TopologyGrammar? grammar,
+        IReadOnlyList<ToolWindow> windows,
+        CascadeDisplayDocument? config,
+        IReadOnlyDictionary<(int HostIndex, AttentionDisplayRole Role), ToolWindow?>? activeTools)
     {
         PresentationTopology topology = CockpitTopology.Parse(wire, grammar).Topology;
         List<InstrumentDescriptor> catalog = new(windows.Count);
@@ -23,7 +42,7 @@ public static class CockpitDisplayCdsAdapter
 
         foreach (ToolWindow window in windows)
         {
-            AttentionDisplayRole role = RoleOf(window.Anchor);
+            AttentionDisplayRole role = SelectDisplayRole(window, config);
             catalog.Add(new InstrumentDescriptor(
                 window.Id,
                 window.Title.English,
@@ -43,7 +62,7 @@ public static class CockpitDisplayCdsAdapter
         List<DisplaySurface> surfaces = [];
         foreach ((AttentionDisplayRole role, List<string> ids) in byRole)
         {
-            string? active = windows.FirstOrDefault(w => RoleOf(w.Anchor) == role && w.IsShown)?.Id;
+            string? active = FindActiveInstrument(role, windows, activeTools);
             surfaces.Add(new DisplaySurface(
                 SurfaceIdOf(role),
                 role,
@@ -67,15 +86,53 @@ public static class CockpitDisplayCdsAdapter
     public static DisplayAttentionDecision RouteAttention(
         DisplayInventory inventory,
         ToolWindow window,
+        CascadeDisplayDocument? config,
         bool showFace)
     {
-        AttentionDisplayRole role = RoleOf(window.Anchor);
+        AttentionDisplayRole role = SelectDisplayRole(window, config);
         DisplayAttentionRequest request = new(
             window.Id,
             role,
             SurfaceIdOf(role),
             showFace);
         return DisplayCds.routeAttention(inventory, request);
+    }
+
+    private static string? FindActiveInstrument(
+        AttentionDisplayRole role,
+        IReadOnlyList<ToolWindow> windows,
+        IReadOnlyDictionary<(int HostIndex, AttentionDisplayRole Role), ToolWindow?>? activeTools)
+    {
+        if (activeTools is not null)
+        {
+            foreach (((int _, AttentionDisplayRole slotRole), ToolWindow? active) in activeTools)
+            {
+                if (slotRole == role && active is not null)
+                {
+                    return active.Id;
+                }
+            }
+        }
+        return windows.FirstOrDefault(w => RoleOf(w.Anchor) == role && w.IsShown)?.Id;
+    }
+
+    private static bool TryParseRole(string? raw, out AttentionDisplayRole role)
+    {
+        switch (raw?.Trim().ToLowerInvariant())
+        {
+            case "pfd" or "p":
+                role = AttentionDisplayRole.Pfd;
+                return true;
+            case "forward" or "fwd" or "f":
+                role = AttentionDisplayRole.Forward;
+                return true;
+            case "mfd" or "m":
+                role = AttentionDisplayRole.Mfd;
+                return true;
+            default:
+                role = AttentionDisplayRole.Unknown;
+                return false;
+        }
     }
 
     private static AttentionDisplayRole RoleOf(ToolAnchor anchor) => anchor switch

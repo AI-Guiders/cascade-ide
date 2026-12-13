@@ -72,6 +72,18 @@ public sealed partial class PassengerTools
             throw new ArgumentException($"{trimmed} cannot invoke itself", nameof(command_id));
         }
         IDictionary<string, JsonElement> parsed = ReadArgsObject(args);
+        if (request.Params?.Arguments is { } topLevel)
+        {
+            foreach (KeyValuePair<string, JsonElement> kv in topLevel)
+            {
+                if (!kv.Key.Equals("command_id", StringComparison.Ordinal)
+                    && !kv.Key.Equals("args", StringComparison.Ordinal)
+                    && !parsed.ContainsKey(kv.Key))
+                {
+                    parsed[kv.Key] = kv.Value.Clone();
+                }
+            }
+        }
         string? input = args is { ValueKind: JsonValueKind.String } str ? str.GetString()
             : parsed.TryGetValue("input", out JsonElement inner) && inner.ValueKind == JsonValueKind.String ? inner.GetString()
             : null;

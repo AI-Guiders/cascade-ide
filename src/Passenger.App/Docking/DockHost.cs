@@ -400,15 +400,92 @@ public sealed class DockHost : Grid
     /// <summary>Active display groups parsed from <see cref="TopologyWire"/>.</summary>
     public IReadOnlyList<PresentationDisplayGroup> ActiveGroups => activeGroups;
 
-    /// <summary>CDS display inventory projected from the active topology and registered tool windows.</summary>
+    /// <summary>CDS display inventory projected from the active topology, TOML overrides, and active cockpit pages.</summary>
     public AIGuiders.Platform.Modeling.Cockpit.Cds.DisplayInventory DisplayInventory =>
-        CockpitDisplayCdsAdapter.BuildInventory(topologyWire, topologyGrammar, windows);
+        CockpitDisplayCdsAdapter.BuildInventory(topologyWire, topologyGrammar, windows, displayConfig, activeCockpitTools);
 
     /// <summary>Routes an instrument attention request through <see cref="CockpitDisplayCdsAdapter"/>.</summary>
     public AIGuiders.Platform.Modeling.Cockpit.Cds.DisplayAttentionDecision RouteInstrumentAttention(
         [IdentifierOf(typeof(ToolWindowIds))] string id,
         bool showFace) =>
-        CockpitDisplayCdsAdapter.RouteAttention(DisplayInventory, this[id], showFace);
+        CockpitDisplayCdsAdapter.RouteAttention(DisplayInventory, this[id], displayConfig, showFace);
+
+    /// <summary>Switches the active page on a cockpit display without stealing focus unless <paramref name="activateHost"/> is true.</summary>
+    public AIGuiders.Platform.Modeling.Cockpit.Cds.DisplayAttentionDecision SelectCockpitPage(
+        [IdentifierOf(typeof(ToolWindowIds))] string id,
+        bool activateHost = false)
+    {
+        AIGuiders.Platform.Modeling.Cockpit.Cds.DisplayAttentionDecision decision = RouteInstrumentAttention(id, activateHost);
+        Show(id, forward: activateHost);
+        return decision;
+    }
+
+    /// <summary>Steps to the next or previous page on the cockpit host serving <paramref name="role"/>.</summary>
+    public bool CycleCockpitPage(AttentionDisplayRole role, int step)
+    {
+        if (cockpits.Values.FirstOrDefault(c => c.Group.Slots.Any(s => s.Zone == role)) is not { } hostWindow)
+        {
+            return false;
+        }
+        AttentionDisplayRole slotKey = hostWindow.IsSplit ? role : hostWindow.Role;
+        List<ToolWindow> stack = hostWindow.IsSplit ? CockpitStack(role) : CockpitStackForGroup(hostWindow.Group);
+        if (stack.Count <= 1)
+        {
+            return false;
+        }
+        activeCockpitTools.TryGetValue((hostWindow.HostIndex, slotKey), out ToolWindow? current);
+        int index = current is not null ? stack.IndexOf(current) : -1;
+        int nextIndex = index < 0 ? 0 : (index + step % stack.Count + stack.Count) % stack.Count;
+        SelectCockpitPage(stack[nextIndex].Id, activateHost: false);
+        return true;
+    }
+
+    /// <summary>Currently active tool page on the cockpit host serving <paramref name="role"/>, if any.</summary>
+    public ToolWindow? ActiveCockpitPage(AttentionDisplayRole role)
+    {
+        if (cockpits.Values.FirstOrDefault(c => c.Group.Slots.Any(s => s.Zone == role)) is not { } hostWindow)
+        {
+            return null;
+        }
+        AttentionDisplayRole slotKey = hostWindow.IsSplit ? role : hostWindow.Role;
+        return activeCockpitTools.TryGetValue((hostWindow.HostIndex, slotKey), out ToolWindow? active) ? active : null;
+    }
+
+    /// <summary>Activates the display host window serving <paramref name="role"/> and gives focus to its active page.</summary>
+    public bool ActivateDisplayRole(AttentionDisplayRole role)
+    {
+        if (role == AttentionDisplayRole.Forward)
+        {
+            if (host is not null)
+            {
+                if (host.WindowState == WindowState.Minimized && host is IdeWindow ideHost)
+                {
+                    ideHost.ShowsIn(WindowState.Normal);
+                }
+                host.Activate();
+            }
+            return true;
+        }
+
+        if (cockpits.Values.FirstOrDefault(c => c.Group.Slots.Any(s => s.Zone == role)) is { } hostWindow)
+        {
+            if (hostWindow.WindowState == WindowState.Minimized)
+            {
+                hostWindow.ShowsIn(WindowState.Normal);
+            }
+            hostWindow.Activate();
+            ActiveCockpitPage(role)?.TakeKeys();
+            return true;
+        }
+
+        ToolWindow? fallback = CockpitStack(role).FirstOrDefault(w => w.IsShown) ?? CockpitStack(role).FirstOrDefault();
+        if (fallback is not null)
+        {
+            Activate(fallback.Id);
+            return true;
+        }
+        return false;
+    }
 
     /// <summary>Open satellite cockpit windows while in a multi-host topology.</summary>
     public IReadOnlyList<IdeWindow> CockpitWindows => [.. cockpits.Values];
@@ -472,6 +549,9 @@ public sealed class DockHost : Grid
     private static bool IsSingleCompactWire(string? wire) =>
         string.IsNullOrWhiteSpace(wire) || string.Equals(wire.Trim(), CockpitTopology.CompactWire, StringComparison.OrdinalIgnoreCase);
 
+    private AttentionDisplayRole CockpitRoleOf(ToolWindow window) =>
+        CockpitDisplayCdsAdapter.SelectDisplayRole(window, displayConfig);
+
     private static AttentionDisplayRole CockpitRoleOf(ToolAnchor anchor) => anchor switch
     {
         ToolAnchor.LeftTop or ToolAnchor.LeftBottom => AttentionDisplayRole.Pfd,
@@ -481,18 +561,21 @@ public sealed class DockHost : Grid
     private bool AnchorHostedInMain(ToolAnchor anchor) =>
         CockpitRoleOf(anchor) == AttentionDisplayRole.Pfd ? pfdHostedInMain : mfdHostedInMain;
 
+    private bool WindowHostedInMain(ToolWindow window) =>
+        CockpitRoleOf(window) == AttentionDisplayRole.Pfd ? pfdHostedInMain : mfdHostedInMain;
+
     private IReadOnlyList<ToolWindow> MainHostedOnStripes =>
-        [.. OnStripes.Where(w => AnchorHostedInMain(w.Anchor))];
+        [.. OnStripes.Where(WindowHostedInMain)];
 
     public event EventHandler? CockpitDismissed;
 
     private List<ToolWindow> CockpitStack(AttentionDisplayRole role) =>
-        [.. OnStripes.Where(w => w.Mode == ToolMode.Docked && CockpitRoleOf(w.Anchor) == role).OrderBy(w => w.Anchor).ThenBy(w => w.Order)];
+        [.. OnStripes.Where(w => w.Mode == ToolMode.Docked && CockpitRoleOf(w) == role).OrderBy(w => w.Anchor).ThenBy(w => w.Order)];
 
     private List<ToolWindow> CockpitStackForGroup(PresentationDisplayGroup group)
     {
         HashSet<AttentionDisplayRole> roles = [.. group.Slots.Select(s => s.Zone)];
-        return [.. OnStripes.Where(w => w.Mode == ToolMode.Docked && roles.Contains(CockpitRoleOf(w.Anchor))).OrderBy(w => w.Anchor).ThenBy(w => w.Order)];
+        return [.. OnStripes.Where(w => w.Mode == ToolMode.Docked && roles.Contains(CockpitRoleOf(w))).OrderBy(w => w.Anchor).ThenBy(w => w.Order)];
     }
 
     private void EnsureCockpits()
@@ -536,7 +619,10 @@ public sealed class DockHost : Grid
             {
                 continue;
             }
-            EnsureCockpit(item.HostIndex, item.Group, KeptBoundsFor(item.Group), item.Frame);
+            bool dedicatedScreen = screens.Count > 1
+                && displayConfig?.Display?.MaximizeHostsOnDedicatedScreens == true
+                && placement.Hosts.Count(other => other.Frame.WorkingArea == item.Frame.WorkingArea) == 1;
+            EnsureCockpit(item.HostIndex, item.Group, KeptBoundsFor(item.Group), item.Frame, dedicatedScreen);
         }
         foreach (TabsInSight sight in cockpitSights.Values)
         {
@@ -665,13 +751,14 @@ public sealed class DockHost : Grid
         int hostIndex,
         PresentationDisplayGroup group,
         PixelRect? kept,
-        CockpitFrame frame)
+        CockpitFrame frame,
+        bool maximizeOnScreen)
     {
         if (cockpits.ContainsKey(hostIndex))
         {
             return;
         }
-        CockpitHostWindow created = new(this, hostIndex, group, kept, frame);
+        CockpitHostWindow created = new(this, hostIndex, group, kept, frame, maximizeOnScreen);
         created.Dismissed += (_, _) => CockpitClosed(hostIndex, created);
         cockpits[hostIndex] = created;
         WindowOpened?.Invoke(this, created);
@@ -1107,10 +1194,10 @@ public sealed class DockHost : Grid
             PeekAt(null);
         }
         CockpitHostWindow? targetCockpit = null;
-        if (window.Mode == ToolMode.Docked && !AnchorHostedInMain(window.Anchor))
+        if (window.Mode == ToolMode.Docked && !WindowHostedInMain(window))
         {
             AIGuiders.Platform.Modeling.Cockpit.Cds.DisplayAttentionDecision decision = RouteInstrumentAttention(id, forward);
-            AttentionDisplayRole role = decision.Accepted ? decision.DisplayRole : CockpitRoleOf(window.Anchor);
+            AttentionDisplayRole role = decision.Accepted ? decision.DisplayRole : CockpitRoleOf(window);
             targetCockpit = cockpits.Values.FirstOrDefault(c => c.Group.Slots.Any(s => s.Zone == role));
             if (targetCockpit is not null)
             {
@@ -1185,7 +1272,7 @@ public sealed class DockHost : Grid
 
     /// <summary>Whether a window would open over the editors rather than in its place: titled tabs name the windows, it
     /// docks, and no window of its place stands open there.</summary>
-    private bool PeeksAt(ToolWindow window) => AnchorHostedInMain(window.Anchor) && titledTabs && window is { Mode: ToolMode.Docked, Unserved: null } && panes[window.Anchor].Window is null;
+    private bool PeeksAt(ToolWindow window) => WindowHostedInMain(window) && titledTabs && window is { Mode: ToolMode.Docked, Unserved: null } && panes[window.Anchor].Window is null;
 
     /// <summary>Opens a window whose place stands hidden over the editors beside its edge, as large as its area, until the
     /// keys or a press go elsewhere in the IDE's window, Escape or Hide puts it away, or its edge tab is clicked again; its
@@ -1837,14 +1924,14 @@ public sealed class DockHost : Grid
                 }
             }
         }
-        if (peeked is { } over && !(AnchorHostedInMain(over.Anchor) && titledTabs && over is { IsShown: true, IsClosed: false, Unserved: null, Mode: ToolMode.Docked }))
+        if (peeked is { } over && !(WindowHostedInMain(over) && titledTabs && over is { IsShown: true, IsClosed: false, Unserved: null, Mode: ToolMode.Docked }))
         {
             PeekAt(null);
         }
         foreach ((ToolAnchor anchor, ToolPane pane) in panes)
         {
             pane.Show(AnchorHostedInMain(anchor)
-                ? Served.FirstOrDefault(w => w.Anchor == anchor && w.IsShown && w.Mode == ToolMode.Docked && w != peeked)
+                ? Served.FirstOrDefault(w => w.Anchor == anchor && w.IsShown && w.Mode == ToolMode.Docked && w != peeked && WindowHostedInMain(w))
                 : null);
             pane.Closes = closesOffStripe;
             pane.AutoHides = titledTabs;

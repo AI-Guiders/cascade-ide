@@ -76,6 +76,12 @@ public sealed class AnchorMcpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(textNeedleLand.GetProperty("ok").GetBoolean());
         Assert.Equal("line_needle", textNeedleLand.GetProperty("detail").GetString());
 
+        JsonElement ideState = await Call(client, McpTools.IdeExecuteCommand, new()
+        {
+            ["command_id"] = "get_ide_state",
+        });
+        Assert.True(ideState.TryGetProperty("folder", out _));
+
         JsonElement checkReport = await Call(client, McpTools.CsxRun, new()
         {
             ["code"] = "var x = 1 + 2; return x;",

@@ -89,9 +89,9 @@ public sealed class CockpitTelemetryTests
             {
                 CockpitSessionGraphHost graphHost = window.CockpitTelemetry.SessionGraph;
                 Assert.NotNull(graphHost.WorkspaceGraph);
-                Assert.True(graphHost.ProjectGraph.NodeCount >= 1);
-                Assert.NotEmpty(graphHost.TopologicalProjectOrder());
-                Assert.NotEmpty(graphHost.PackProjectGrid());
+                Assert.True(graphHost.Graph.NodeCount >= 1);
+                Assert.NotEmpty(graphHost.TopologicalOrder());
+                Assert.NotEmpty(graphHost.PackGrid());
                 Assert.Contains("flowchart", graphHost.ToSolutionMermaid(), StringComparison.Ordinal);
 
                 // Project Git CommitGraph DAG + GitPin onto Modeling.Graphs + Mermaid.

@@ -1,0 +1,1837 @@
+﻿#:schema ../docs/schemas/intent-catalog.schema.json
+# intent-catalog.toml — command-first каталог форм ввода (ADR 0109, 0119)
+# Оверлей: IntentMelody/intent-catalog.toml рядом с exe (legacy: intent-melody-aliases.toml).
+#
+# Cookbook:
+# - Якорь: command_id (канон IdeCommands / MCP).
+# - Melody: поля melody_* на [[command]] (0–1 slug на команду); в палитре c:<slug>.
+# - Slash: [[command.slash]] (0..N); intent-first пути /namespace action.
+# - slash_group на [[command]] — группа autocomplete по умолчанию для всех slash ниже.
+# - [command.form.slash.args] — статические args (page, surface); legacy mfd_page тоже читается.
+# - enabled = false — отключить команду или отдельный slash без удаления из файла.
+# - auto_run_on_commit / auto_run_requires_args — после Tab выполнить без второго Enter (по умолчанию false / true).
+# - arg_tail = none|optional|required — режим хвоста после полного пути (ADR 0150; обязательно для новых slash).
+# - domain / object / intent / path_role — семантика пути (ADR 0154); path_role=alias при elision (/build run).
+# - requires_arg_tail — устарело; не использовать (loader маппит только для старых оверлеев).
+# - IML v2 (параметрические мелодии, tail_wire_class) — смысл языка, ADR 0109; не путать с intent_catalog_schema_version.
+# - Параметрический slash: любая команда с melody_shape=parametric — хвост по wire_class (ADR 0124).
+#   Редактор: /editor line select|delete <строки>. Портал: /portal open [url] (как c:wai).
+# - Норматив: docs/intent-melody-language-v1.md
+#
+intent_catalog_schema_version = 2
+
+# ==============================================================================
+# Doc correspondence (ADR 0061, 0155)
+# ==============================================================================
+
+[[command]]
+command_id = "open_workspace_adr_correspondence"
+
+[[command.slash]]
+path = "/docs adr open"
+domain = "docs"
+object = "adr"
+intent = "open"
+help = "Открыть correspondence ADR для текущего файла (как клик по строке ADR на PFD)."
+group = "Docs"
+arg_tail = "none"
+
+[[command]]
+command_id = "open_workspace_feature_docs"
+
+[[command.slash]]
+path = "/docs feature open"
+domain = "docs"
+object = "feature"
+intent = "open"
+help = "Открыть docs фичи для текущего файла (как клик по строке Feature на PFD)."
+group = "Docs"
+arg_tail = "none"
+
+[[command]]
+command_id = "open_docs_template"
+
+[[command.slash]]
+path = "/docs template open"
+domain = "docs"
+object = "template"
+intent = "open"
+help = "Открыть шаблон документации из docs/templates (picker) в Markdown Preview."
+group = "Docs"
+arg_tail = "none"
+
+# ------------------------------------------------------------------------------
+# [[tail_wire_class]] — провода хвоста parametric melody (c:)
+# ------------------------------------------------------------------------------
+
+[[tail_wire_class]]
+id = "url_remainder"
+kind = "single_remainder"
+
+[[tail_wire_class]]
+id = "int_chain_colon_space"
+kind = "delimited_slots"
+between_slots_any_of = [":", ";", " "]
+
+[[tail_wire_class]]
+id = "bracket_code_ref"
+kind = "single_remainder"
+
+# ==============================================================================
+# Editor (parametric line)
+# ==============================================================================
+
+# apply_edit — Удалить строки в открытом файле (1-based): одна, «5 10» или … (/editor line delete)
+[[command]]
+command_id = "apply_edit"
+melody_slug = "eld"
+melody_shape = "parametric"
+melody_tail_signature = "<start:ln>:<end:ln>"
+melody_wire_class = "int_chain_colon_space"
+melody_chord_commit = "enter"
+melody_palette_usage_hint = "c:eld:<start>:<end> или одна строка c:eld:<line> (в аккорде c:eld;<start>;<end> / c:eld;<line> — «;» без Shift) — удалить строки"
+melody_palette_usage_category = "Editor -> Line -> Delete"
+
+[[command.slash]]
+path = "/editor line delete"
+domain = "editor"
+object = "line"
+intent = "delete"
+help = "Удалить строки в открытом файле (1-based): одна, «5 10» или «5:10»."
+group = "Editor"
+arg_tail = "required"
+
+# select — Выделить строки в открытом файле (1-based): одна, «5 10» или… (/editor line select)
+[[command]]
+command_id = "select"
+melody_slug = "els"
+melody_shape = "parametric"
+melody_tail_signature = "<start:ln>:<end:ln>"
+melody_wire_class = "int_chain_colon_space"
+melody_chord_commit = "enter"
+melody_palette_usage_hint = "c:els:<start>:<end> или одна строка c:els:<line> (в аккорде c:els;<start>;<end> / c:els;<line> — «;» без Shift) — выделить строки"
+melody_palette_usage_category = "Editor -> Line -> Select"
+
+[[command.slash]]
+path = "/editor line select"
+domain = "editor"
+object = "line"
+intent = "select"
+help = "Выделить строки в открытом файле (1-based): одна, «5 10» или «5:10»."
+group = "Editor"
+arg_tail = "required"
+
+# editor.select_code — Select по bracket [M:…] (ADR 0131)
+[[command]]
+command_id = "editor.select_code"
+melody_slug = "esc"
+melody_shape = "parametric"
+melody_tail_signature = "<code_ref:bracket>"
+melody_wire_class = "bracket_code_ref"
+melody_chord_commit = "enter"
+melody_palette_usage_hint = "c:esc:[M:Method] — выделить фрагмент по bracket-ссылке"
+melody_palette_usage_category = "Editor -> Code"
+
+[[command.slash]]
+path = "/editor select code"
+domain = "editor"
+object = "code"
+intent = "select"
+help = "Выделить фрагмент по bracket: [M:…], [file.cs M:…] или [F:…; M:…; L:…]."
+group = "Editor"
+arg_tail = "required"
+
+# editor.reveal_code — Reveal по bracket (ADR 0131, 0130)
+[[command]]
+command_id = "editor.reveal_code"
+melody_slug = "erc"
+melody_shape = "parametric"
+melody_tail_signature = "<code_ref:bracket>"
+melody_wire_class = "bracket_code_ref"
+melody_chord_commit = "enter"
+melody_palette_usage_hint = "c:erc:[M:Method] — показать фрагмент (transient highlight)"
+melody_palette_usage_category = "Editor -> Code"
+
+[[command.slash]]
+path = "/editor reveal code"
+domain = "editor"
+object = "code"
+intent = "reveal"
+help = "Показать фрагмент по bracket без изменения selection."
+group = "Editor"
+arg_tail = "required"
+
+# ==============================================================================
+# Forge Lens (ADR 0158, 0159)
+# ==============================================================================
+
+# ==============================================================================
+# forge.artifact.goto — slash path from forge capabilities overlay (ADR 0160);
+# MCP handler remains in IdeCommands.Forge (was forge_lens.open).
+# ==============================================================================
+
+# attach_selection — прикрепить выделение в редакторе (ADR 0128)
+[[command]]
+command_id = "intercom.attach_selection"
+melody_slug = "ias"
+melody_shape = "simple"
+melody_palette_usage_hint = "c:ias — прикрепить выделение в Intercom composer"
+melody_palette_usage_category = "Intercom -> Attach"
+
+[[command.slash]]
+path = "/intercom attach selection"
+domain = "intercom"
+object = "attach"
+intent = "selection"
+help = "Прикрепить текущее выделение в редакторе к черновику сообщения."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "attach_selection"
+arg_tail = "none"
+
+# attach_scope — syntax scope @ caret (ADR 0128 H0b)
+[[command]]
+command_id = "intercom.attach_scope"
+melody_slug = "isc"
+melody_shape = "simple"
+melody_palette_usage_hint = "c:isc — прикрепить syntax scope @ caret"
+melody_palette_usage_category = "Intercom -> Attach"
+
+[[command.slash]]
+path = "/intercom attach scope"
+domain = "intercom"
+object = "attach"
+intent = "scope"
+help = "Прикрепить innermost for/if/while @ каретке."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "attach_scope"
+arg_tail = "none"
+
+# attach_file — файл или диапазон строк (ADR 0128)
+[[command]]
+
+[[command.slash]]
+path = "/intercom attach file"
+domain = "intercom"
+object = "attach"
+intent = "file"
+help = "Прикрепить файл: /attach file <path> [start] [end]."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "attach_file"
+completion = "workspace_files"
+arg_tail = "required"
+
+# ==============================================================================
+# Intercom
+# ==============================================================================
+
+# chat_export_readable — Экспорт чата в Markdown. (/export)
+[[command]]
+command_id = "chat_export_readable"
+melody_slug = "cex"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/export"
+domain = "export"
+help = "Экспорт чата в Markdown."
+group = "Intercom"
+
+# chat_get_product_spine — Показать текущий spine (JSON). (/spine show)
+[[command]]
+command_id = "chat_get_product_spine"
+
+[[command.slash]]
+path = "/intercom spine show"
+domain = "intercom"
+object = "spine"
+intent = "show"
+help = "Показать текущий spine (JSON)."
+group = "Intercom"
+
+# chat_open_selected_thread — Открыть detail выбранной темы. (/open)
+[[command]]
+command_id = "chat_open_selected_thread"
+melody_slug = "ato"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/open"
+domain = "open"
+help = "Открыть detail выбранной темы."
+group = "Intercom"
+
+# chat_select_next_message — c:amn (c:amn)
+[[command]]
+command_id = "chat_select_next_message"
+melody_slug = "amn"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/intercom message next"
+domain = "intercom"
+object = "message"
+intent = "next"
+help = "Следующее сообщение в detail-ленте."
+group = "Intercom"
+
+# chat_select_next_thread — Следующая тема в overview. (/thread next)
+[[command]]
+command_id = "chat_select_next_thread"
+melody_slug = "atn"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/intercom topic next"
+domain = "intercom"
+object = "topic"
+intent = "next"
+help = "Следующая тема в overview."
+group = "Intercom"
+
+# chat_select_prev_message — c:amp (c:amp)
+[[command]]
+command_id = "chat_select_prev_message"
+melody_slug = "amp"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/intercom message prev"
+domain = "intercom"
+object = "message"
+intent = "prev"
+help = "Предыдущее сообщение в detail-ленте."
+group = "Intercom"
+
+# chat_select_prev_thread — Предыдущая тема в overview. (/thread prev)
+[[command]]
+command_id = "chat_select_prev_thread"
+melody_slug = "atp"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/intercom topic prev"
+domain = "intercom"
+object = "topic"
+intent = "prev"
+help = "Предыдущая тема в overview."
+group = "Intercom"
+
+# chat_set_product_spine — Обновить product spine (хвост — focus). (/spine set)
+[[command]]
+command_id = "chat_set_product_spine"
+
+[[command.slash]]
+path = "/intercom spine set"
+domain = "intercom"
+object = "spine"
+intent = "set"
+help = "Обновить product spine (хвост — focus)."
+group = "Intercom"
+arg_tail = "required"
+
+# chat_show_thread_overview — Показать картотеку тем. (/overview)
+[[command]]
+command_id = "chat_show_thread_overview"
+melody_slug = "atb"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/intercom overview"
+domain = "intercom"
+intent = "overview"
+help = "Показать картотеку тем."
+group = "Intercom"
+
+# chat_toggle_product_spine_in_agent_context — Spine в контексте агента: вкл/выкл. (/spine toggle)
+[[command]]
+command_id = "chat_toggle_product_spine_in_agent_context"
+
+[[command.slash]]
+path = "/intercom spine toggle"
+domain = "intercom"
+object = "spine"
+intent = "toggle"
+help = "Spine в контексте агента: вкл/выкл."
+group = "Intercom"
+
+# chat_toggle_selected_thinking — c:amt (c:amt)
+[[command]]
+command_id = "chat_toggle_selected_thinking"
+melody_slug = "amt"
+melody_shape = "simple"
+
+# chat_toggle_show_thinking_in_history — c:amh (c:amh)
+[[command]]
+command_id = "chat_toggle_show_thinking_in_history"
+melody_slug = "amh"
+melody_shape = "simple"
+
+# fork_chat_thread — Новая ветка (MCP / melody ctf). Заголовок — /intercom topic create.
+[[command]]
+command_id = "fork_chat_thread"
+melody_slug = "ctf"
+melody_shape = "simple"
+
+# send_chat — Отправить черновик из поля ввода (как c:cs). (c:cs · /chat send)
+[[command]]
+command_id = "send_chat"
+melody_slug = "cs"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/chat send"
+domain = "chat"
+intent = "send"
+help = "Отправить черновик из поля ввода (как c:cs)."
+group = "Intercom"
+
+# show_chat_page — Страница Chat (регион Mfd). (c:cps · /chat show)
+[[command]]
+command_id = "show_chat_page"
+melody_slug = "cps"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/chat show"
+domain = "chat"
+intent = "show"
+help = "Страница Chat (регион Mfd)."
+group = "Intercom"
+
+# ==============================================================================
+# Build & quality
+# ==============================================================================
+
+# build — Собрать решение (structured JSON). (/build run)
+[[command]]
+command_id = "build"
+
+[[command.slash]]
+path = "/build run"
+domain = "solution"
+object = "build"
+intent = "run"
+path_role = "alias"
+help = "Собрать решение (structured JSON)."
+group = "Сборка"
+arg_tail = "none"
+
+# build_solution_ui — Собрать решение (вывод в панель). (/build ui)
+[[command]]
+command_id = "build_solution_ui"
+melody_slug = "br"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/build ui"
+domain = "solution"
+object = "build"
+intent = "ui"
+path_role = "alias"
+help = "Собрать решение (вывод в панель)."
+group = "Сборка"
+
+# build_structured — Собрать решение (structured JSON, без UI-панели). (c:bs · /build structured)
+[[command]]
+command_id = "build_structured"
+melody_slug = "bs"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/build structured"
+domain = "solution"
+object = "build"
+intent = "structured"
+path_role = "alias"
+help = "Собрать решение (structured JSON, без UI-панели)."
+group = "Сборка"
+
+# run_code_cleanup — dotnet format / code cleanup. (/format run)
+[[command]]
+command_id = "run_code_cleanup"
+
+[[command.slash]]
+path = "/format run"
+domain = "solution"
+object = "format"
+intent = "run"
+path_role = "alias"
+help = "dotnet format / code cleanup."
+group = "Сборка"
+
+# ==============================================================================
+# Tests
+# ==============================================================================
+
+# run_affected_tests — Затронутые тесты (git changed paths). (/test affected)
+[[command]]
+command_id = "run_affected_tests"
+
+[[command.slash]]
+path = "/test affected"
+domain = "solution"
+object = "test"
+intent = "affected"
+path_role = "alias"
+help = "Затронутые тесты (git changed paths)."
+group = "Тесты"
+
+# run_tests — Запустить тесты. (/test run)
+[[command]]
+command_id = "run_tests"
+melody_slug = "bt"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/test run"
+domain = "solution"
+object = "test"
+intent = "run"
+path_role = "alias"
+help = "Запустить тесты."
+group = "Тесты"
+
+# ==============================================================================
+# Debug
+# ==============================================================================
+
+# debug_attach — Подключиться к процессу .NET. (c:da · /debug attach)
+[[command]]
+command_id = "debug_attach"
+melody_slug = "da"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/debug attach"
+domain = "solution"
+object = "debug"
+intent = "attach"
+path_role = "alias"
+help = "Подключиться к процессу .NET."
+group = "Отладка"
+
+# debug_continue — Продолжить (F5). (/debug continue)
+[[command]]
+command_id = "debug_continue"
+melody_slug = "dc"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/debug continue"
+domain = "solution"
+object = "debug"
+intent = "continue"
+path_role = "alias"
+help = "Продолжить (F5)."
+group = "Отладка"
+
+# debug_launch — Запуск под отладчиком. (/debug launch)
+[[command]]
+command_id = "debug_launch"
+melody_slug = "dl"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/debug launch"
+domain = "solution"
+object = "debug"
+intent = "launch"
+path_role = "alias"
+help = "Запуск под отладчиком."
+group = "Отладка"
+
+# debug_step_into — Шаг с заходом. (/debug step-into)
+[[command]]
+command_id = "debug_step_into"
+melody_slug = "di"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/debug step-into"
+domain = "solution"
+object = "debug"
+intent = "step-into"
+path_role = "alias"
+help = "Шаг с заходом."
+group = "Отладка"
+
+# debug_step_out — Шаг с выходом. (/debug step-out)
+[[command]]
+command_id = "debug_step_out"
+melody_slug = "df"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/debug step-out"
+domain = "solution"
+object = "debug"
+intent = "step-out"
+path_role = "alias"
+help = "Шаг с выходом."
+group = "Отладка"
+
+# debug_step_over — Шаг с обходом. (/debug step-over)
+[[command]]
+command_id = "debug_step_over"
+melody_slug = "dn"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/debug step-over"
+domain = "solution"
+object = "debug"
+intent = "step-over"
+path_role = "alias"
+help = "Шаг с обходом."
+group = "Отладка"
+
+# debug_stop — Остановить сессию отладки. (/debug stop)
+[[command]]
+command_id = "debug_stop"
+melody_slug = "dx"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/debug stop"
+domain = "solution"
+object = "debug"
+intent = "stop"
+path_role = "alias"
+help = "Остановить сессию отладки."
+group = "Отладка"
+
+# ==============================================================================
+# Git
+# ==============================================================================
+
+# git_branch — git branch list/create. (/git branch)
+[[command]]
+command_id = "git_branch"
+
+[[command.slash]]
+path = "/git branch"
+domain = "git"
+intent = "branch"
+help = "git branch list/create."
+group = "Git"
+
+# git_commit — Коммит: хвост — сообщение (можно в кавычках: \"feat: …\"). (/git commit)
+[[command]]
+command_id = "git_commit"
+melody_slug = "gc"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/git commit"
+domain = "git"
+intent = "commit"
+help = "Коммит: хвост — сообщение (можно в кавычках: «feat: …»)."
+group = "Git"
+
+# git_diff — git diff (опционально path в хвосте). (/git diff)
+[[command]]
+command_id = "git_diff"
+
+[[command.slash]]
+path = "/git diff"
+domain = "git"
+intent = "diff"
+help = "git diff (опционально path в хвосте)."
+group = "Git"
+
+# git_fetch — git fetch. (/git fetch)
+[[command]]
+command_id = "git_fetch"
+
+[[command.slash]]
+path = "/git fetch"
+domain = "git"
+intent = "fetch"
+help = "git fetch."
+group = "Git"
+
+# git_log — git log (хвост — n, напр. 20). (/git log)
+[[command]]
+command_id = "git_log"
+
+[[command.slash]]
+path = "/git log"
+domain = "git"
+intent = "log"
+help = "git log (хвост — n, напр. 20)."
+group = "Git"
+
+# git_preflight — Preflight перед коммитом. (/git preflight)
+[[command]]
+command_id = "git_preflight"
+
+[[command.slash]]
+path = "/git preflight"
+domain = "git"
+intent = "preflight"
+help = "Preflight перед коммитом."
+group = "Git"
+
+# git_preflight_fix_safe — Preflight + renormalize (safe). (/git preflight-fix)
+[[command]]
+command_id = "git_preflight_fix_safe"
+
+[[command.slash]]
+path = "/git preflight-fix"
+domain = "git"
+intent = "preflight-fix"
+help = "Preflight + renormalize (safe)."
+group = "Git"
+
+# git_pull — git pull (--ff-only). (/git pull)
+[[command]]
+command_id = "git_pull"
+
+[[command.slash]]
+path = "/git pull"
+domain = "git"
+intent = "pull"
+help = "git pull (--ff-only)."
+group = "Git"
+
+# git_push — git push. (/git push)
+[[command]]
+command_id = "git_push"
+melody_slug = "gp"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/git push"
+domain = "git"
+intent = "push"
+help = "git push."
+group = "Git"
+
+# git_status — git status (кратко). (/git status)
+[[command]]
+command_id = "git_status"
+melody_slug = "gs"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/git status"
+domain = "git"
+intent = "status"
+help = "git status (кратко)."
+group = "Git"
+
+# git_submodule — git submodule status/update. (/git submodule)
+[[command]]
+command_id = "git_submodule"
+melody_slug = "gsu"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/git submodule"
+domain = "git"
+intent = "submodule"
+help = "git submodule status/update."
+group = "Git"
+
+# ==============================================================================
+# Workspace & search
+# ==============================================================================
+
+# focus_editor — Фокус в редактор. (c:fe · /editor focus)
+[[command]]
+command_id = "focus_editor"
+melody_slug = "fe"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/editor focus"
+domain = "editor"
+intent = "focus"
+help = "Фокус в редактор."
+group = "Редактор"
+
+# save_document — Сохранить буфер. (c:sf · Glass save_file)
+[[command]]
+command_id = "save_document"
+melody_slug = "sf"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/file save"
+domain = "file"
+intent = "save"
+help = "Сохранить открытый буфер редактора."
+group = "Файл"
+
+# focus_composer — Фокус в Intercom composer. (c:fc)
+[[command]]
+command_id = "focus_composer"
+melody_slug = "fc"
+melody_shape = "simple"
+
+# glass.slash_help — Glass /help. (c:sh)
+[[command]]
+command_id = "glass.slash_help"
+melody_slug = "sh"
+melody_shape = "simple"
+
+# glass.slash_fds — Glass /fds. (c:fd)
+[[command]]
+command_id = "glass.slash_fds"
+melody_slug = "fd"
+melody_shape = "simple"
+
+# glass.slash_topics — Glass /topics. (c:tp)
+[[command]]
+command_id = "glass.slash_topics"
+melody_slug = "tp"
+melody_shape = "simple"
+
+# glass.slash_letter — Glass /letter. (c:lt)
+[[command]]
+command_id = "glass.slash_letter"
+melody_slug = "lt"
+melody_shape = "simple"
+
+# glass.slash_citizen — Glass /citizen. (c:cz)
+[[command]]
+command_id = "glass.slash_citizen"
+melody_slug = "cz"
+melody_shape = "simple"
+
+# glass.mfd_fds — MFD Flight Data Storage. (c:mf)
+[[command]]
+command_id = "glass.mfd_fds"
+melody_slug = "mf"
+melody_shape = "simple"
+
+# glass.mfd_workspace_health — MFD Workspace Health. (c:wh)
+[[command]]
+command_id = "glass.mfd_workspace_health"
+melody_slug = "wh"
+melody_shape = "simple"
+
+# glass.mfd_events — MFD Events. (c:ev)
+[[command]]
+command_id = "glass.mfd_events"
+melody_slug = "ev"
+melody_shape = "simple"
+
+# glass.mfd_hypotheses — MFD Hypotheses. (c:hy)
+[[command]]
+command_id = "glass.mfd_hypotheses"
+melody_slug = "hy"
+melody_shape = "simple"
+
+
+# get_current_file_diagnostics — Диагностики открытого .cs. (/diagnostics show)
+[[command]]
+command_id = "get_current_file_diagnostics"
+
+[[command.slash]]
+path = "/diagnostics show"
+domain = "diagnostics"
+intent = "show"
+help = "Диагностики открытого .cs."
+group = "Workspace"
+
+# get_ide_state — IDE state glance. (c:st · /state show · Glass /status IOP)
+[[command]]
+command_id = "get_ide_state"
+melody_slug = "st"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/state show"
+domain = "state"
+intent = "show"
+help = "IDE state glance (Glass: /status IOP)."
+group = "Workspace"
+
+# open_solution_dialog — Открыть диалог выбора .sln / .slnx. (c:so · /solution open)
+[[command]]
+command_id = "open_solution_dialog"
+melody_slug = "so"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/solution open"
+domain = "solution"
+intent = "open"
+help = "Открыть диалог выбора .sln / .slnx."
+group = "Workspace"
+
+# create_new_solution_dialog — Новое пустое решение (dotnet new sln). (/solution new)
+[[command]]
+command_id = "create_new_solution_dialog"
+
+[[command.slash]]
+path = "/solution new"
+domain = "solution"
+intent = "new"
+help = "Новое пустое решение (диалог, dotnet new sln)."
+group = "Workspace"
+
+# create_project_in_solution — dotnet new + sln add (ADR 0125). (/solution new console|classlib|webapi)
+[[command]]
+command_id = "create_project_in_solution"
+
+[[command.slash]]
+path = "/solution new console"
+domain = "solution"
+object = "project"
+intent = "new"
+path_role = "alias"
+help = "Добавить консольный проект в открытое решение (хвост — имя)."
+group = "Workspace"
+
+[[command.slash]]
+path = "/solution new classlib"
+help = "Добавить class library в открытое решение (хвост — имя)."
+group = "Workspace"
+
+[[command.slash]]
+path = "/solution new webapi"
+help = "Добавить Web API в открытое решение (хвост — имя)."
+group = "Workspace"
+
+# open_folder_dialog — Открыть папку как workspace. (/folder open)
+[[command]]
+command_id = "open_folder_dialog"
+
+[[command.slash]]
+path = "/folder open"
+domain = "folder"
+intent = "open"
+help = "Открыть папку как workspace (диалог)."
+group = "Workspace"
+
+# load_solution — Загрузить .sln / .csproj / каталог по пути. (/solution load)
+[[command]]
+command_id = "load_solution"
+
+[[command.slash]]
+path = "/solution load"
+domain = "solution"
+intent = "load"
+help = "Загрузить решение или проект по пути (хвост — путь)."
+group = "Workspace"
+completion = "workspace_files"
+auto_run_on_commit = true
+arg_tail = "required"
+
+# open_file_dialog — Диалог выбора файла. (c:of · /file pick)
+[[command]]
+command_id = "open_file_dialog"
+melody_slug = "of"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/file pick"
+domain = "file"
+intent = "pick"
+help = "Диалог выбора файла для редактора."
+group = "Файл"
+
+# open_file — Открыть файл в редакторе. (/file open)
+[[command]]
+command_id = "open_file"
+
+[[command.slash]]
+path = "/file open"
+domain = "file"
+intent = "open"
+help = "Открыть файл в редакторе (хвост — путь)."
+group = "Файл"
+completion = "workspace_files"
+auto_run_on_commit = true
+arg_tail = "required"
+
+# search_workspace_text — Поиск по workspace (хвост — pattern). (/search)
+[[command]]
+command_id = "search_workspace_text"
+
+[[command.slash]]
+path = "/search"
+domain = "search"
+help = "Поиск по workspace (хвост — pattern)."
+group = "Workspace"
+arg_tail = "required"
+
+# set_primary_work_surface — Якорь Forward: Intercom. (/intercom show, /editor show)
+[[command]]
+command_id = "set_primary_work_surface"
+
+[[command.slash]]
+path = "/intercom show"
+domain = "intercom"
+intent = "show"
+help = "Якорь Forward: Intercom."
+group = "Intercom"
+args = { surface = "intercom" }
+
+[[command.slash]]
+path = "/editor show"
+help = "Якорь Forward: редактор."
+group = "Редактор"
+args = { surface = "editor" }
+
+# toggle_workspace_splitters_lock — Сплиттеры рабочей области: переключить ON GND / IN AIR. (c:tol · /workspace splitters-lock)
+[[command]]
+command_id = "toggle_workspace_splitters_lock"
+melody_slug = "tol"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/workspace splitters-lock"
+domain = "workspace"
+intent = "splitters-lock"
+help = "Сплиттеры рабочей области: переключить ON GND / IN AIR."
+group = "Workspace"
+
+# ==============================================================================
+# Solution explorer & code navigation map
+# ==============================================================================
+
+# show_solution_explorer_page — Обозреватель решения на Mfd. (/solution explorer show)
+[[command]]
+command_id = "show_solution_explorer_page"
+
+[[command.slash]]
+path = "/solution explorer show"
+domain = "solution"
+object = "explorer"
+intent = "show"
+help = "Обозреватель решения (дерево проектов и файлов) в регионе Mfd."
+group = "Workspace"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# set_code_navigation_map_level — Уровень карты намерений PFD: file | controlFlow. (/map type file, /map type controlflow)
+[[command]]
+command_id = "set_code_navigation_map_level"
+slash_group = "Карта"
+
+[[command.slash]]
+path = "/map type file"
+domain = "map"
+object = "type"
+intent = "set"
+path_role = "alias"
+help = "Карта намерений: уровень file (связанные файлы по якорю)."
+group = "Карта"
+auto_run_on_commit = true
+arg_tail = "none"
+args = { level = "file" }
+
+[[command.slash]]
+path = "/map type controlflow"
+help = "Карта намерений: уровень controlFlow (подграф потока управления)."
+group = "Карта"
+auto_run_on_commit = true
+arg_tail = "none"
+args = { level = "controlFlow" }
+
+# cycle_code_navigation_map_presentation — list → graph → both. (/map cycle presentation)
+[[command]]
+command_id = "cycle_code_navigation_map_presentation"
+
+[[command.slash]]
+path = "/map cycle presentation"
+domain = "map"
+object = "cycle"
+intent = "presentation"
+help = "Карта намерений: цикл вида list / graph / both."
+group = "Карта"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# cycle_code_navigation_map_level — file ↔ controlFlow (toggle). (/map cycle level)
+[[command]]
+command_id = "cycle_code_navigation_map_level"
+
+[[command.slash]]
+path = "/map cycle level"
+domain = "map"
+object = "cycle"
+intent = "level"
+help = "Карта намерений: переключить уровень file ↔ controlFlow."
+group = "Карта"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# cycle_code_navigation_map_detail_level — glance → normal → inspect. (/map cycle detail)
+[[command]]
+command_id = "cycle_code_navigation_map_detail_level"
+
+[[command.slash]]
+path = "/map cycle detail"
+domain = "map"
+object = "cycle"
+intent = "detail"
+help = "Карта намерений: цикл детализации glance / normal / inspect."
+group = "Карта"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# cycle_code_navigation_map_related_graph_layout — radial → top_down → bottom_up. (/map cycle layout)
+[[command]]
+command_id = "cycle_code_navigation_map_related_graph_layout"
+
+[[command.slash]]
+path = "/map cycle layout"
+domain = "map"
+object = "cycle"
+intent = "layout"
+help = "Карта намерений: цикл укладки related (radial / top_down / bottom_up)."
+group = "Карта"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# show_pfd_region_panel — развернуть Pfd / карту. (/pfd show)
+[[command]]
+command_id = "show_pfd_region_panel"
+
+[[command.slash]]
+path = "/pfd show"
+domain = "pfd"
+intent = "show"
+help = "Развернуть регион Pfd (карта намерений)."
+group = "Карта"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# toggle_pfd_region_expanded — свернуть/развернуть Pfd. (/pfd toggle)
+[[command]]
+command_id = "toggle_pfd_region_expanded"
+
+[[command.slash]]
+path = "/pfd toggle"
+domain = "pfd"
+intent = "toggle"
+help = "Переключить регион Pfd (карта намерений)."
+group = "Карта"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# show_related_files_mfd_page — связанные файлы на Mfd. (/related show)
+[[command]]
+command_id = "show_related_files_mfd_page"
+
+[[command.slash]]
+path = "/related show"
+domain = "related"
+intent = "show"
+help = "Страница «Связанные файлы» (Mfd) по якорю."
+group = "Карта"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# show_correspondence_page — Correspondence (CRS). (c:crs · /correspondence show)
+[[command]]
+command_id = "show_correspondence_page"
+melody_slug = "crs"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/correspondence show"
+domain = "correspondence"
+intent = "show"
+help = "Страница Correspondence (CRS): слои L0–L4, forward/reverse ADR."
+group = "Карта"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# toggle_mfd_region_expanded — регион Mfd. (/mfd toggle)
+[[command]]
+command_id = "toggle_mfd_region_expanded"
+
+[[command.slash]]
+path = "/mfd toggle"
+domain = "mfd"
+intent = "toggle"
+help = "Переключить развёрнут/свёрнут регион Mfd."
+group = "Панели"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# show_markdown_preview_page — Markdown preview на Mfd. (/preview show)
+[[command]]
+command_id = "show_markdown_preview_page"
+
+[[command.slash]]
+path = "/preview show"
+domain = "preview"
+intent = "show"
+help = "Markdown preview (страница Mfd)."
+group = "Панели"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# toggle_build_output — вывод сборки. (/output toggle)
+[[command]]
+command_id = "toggle_build_output"
+
+[[command.slash]]
+path = "/output toggle"
+domain = "output"
+intent = "toggle"
+help = "Переключить панель вывода сборки."
+group = "Сборка"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# hide_build_output_panel — скрыть вывод сборки. (/output hide)
+[[command]]
+command_id = "hide_build_output_panel"
+
+[[command.slash]]
+path = "/output hide"
+domain = "output"
+intent = "hide"
+help = "Скрыть панель вывода сборки."
+group = "Сборка"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# toggle_git_panel — панель Git. (/repository toggle)
+[[command]]
+command_id = "toggle_git_panel"
+
+[[command.slash]]
+path = "/repository toggle"
+domain = "repository"
+intent = "toggle"
+help = "Переключить панель Git (SCM)."
+group = "Панели"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# toggle_instrumentation_dock — Events/Tests/Debug dock. (/instrumentation toggle)
+[[command]]
+command_id = "toggle_instrumentation_dock"
+
+[[command.slash]]
+path = "/instrumentation toggle"
+domain = "instrumentation"
+intent = "toggle"
+help = "Переключить док инструментирования (Events/Tests/Debug)."
+group = "Панели"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# set_single_editor_group — одна группа редакторов. (/editor layout single)
+[[command]]
+command_id = "set_single_editor_group"
+
+[[command.slash]]
+path = "/editor layout single"
+domain = "editor"
+object = "layout"
+intent = "single"
+help = "Одна группа редакторов (1-up)."
+group = "Редактор"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# set_dual_editor_group — две группы. (/editor layout dual)
+[[command]]
+command_id = "set_dual_editor_group"
+
+[[command.slash]]
+path = "/editor layout dual"
+domain = "editor"
+object = "layout"
+intent = "dual"
+help = "Две группы редакторов (2-up)."
+group = "Редактор"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# set_triple_editor_group — три группы. (/editor layout triple)
+[[command]]
+command_id = "set_triple_editor_group"
+
+[[command.slash]]
+path = "/editor layout triple"
+domain = "editor"
+object = "layout"
+intent = "triple"
+help = "Три группы редакторов (3-up)."
+group = "Редактор"
+auto_run_on_commit = true
+arg_tail = "none"
+
+# ==============================================================================
+# Panels (MFD)
+# ==============================================================================
+
+# set_mfd_shell_page — Показать панель вывода сборки. (/output show, /tests show, /debug show…)
+[[command]]
+command_id = "set_mfd_shell_page"
+slash_group = "Панели"
+
+[[command.slash]]
+path = "/output show"
+domain = "output"
+intent = "show"
+help = "Показать панель вывода сборки."
+group = "Сборка"
+args = { page = "Build" }
+
+[[command.slash]]
+path = "/tests show"
+help = "Показать панель тестов."
+group = "Тесты"
+args = { page = "Tests" }
+
+[[command.slash]]
+path = "/debug show"
+help = "Показать стек отладки."
+group = "Отладка"
+args = { page = "DebugStack" }
+
+[[command.slash]]
+path = "/repository show"
+help = "Показать панель Git (SCM)."
+group = "Панели"
+args = { page = "Git" }
+
+[[command.slash]]
+path = "/editor panel"
+help = "Страница редактора на MFD."
+group = "Редактор"
+args = { page = "Editor" }
+
+[[command.slash]]
+path = "/terminal show"
+help = "Показать терминал."
+group = "Панели"
+args = { page = "Terminal" }
+
+[[command.slash]]
+path = "/problems show"
+help = "Показать Problems."
+group = "Панели"
+args = { page = "Problems" }
+
+[[command.slash]]
+path = "/events show"
+help = "Показать события агента."
+group = "Панели"
+args = { page = "Events" }
+
+[[command.slash]]
+path = "/workspace show"
+help = "Здоровье workspace."
+group = "Панели"
+args = { page = "WorkspaceHealth" }
+
+[[command.slash]]
+path = "/settings show"
+help = "Параметры (AI, MCP, Intercom, сочетания в чате)."
+group = "Панели"
+args = { page = "AiChatSettings" }
+
+[[command.slash]]
+path = "/ide options show"
+help = "То же, что «Параметры»: страница настроек (AI, MCP, Intercom)."
+group = "Панели"
+args = { page = "AiChatSettings" }
+
+# show_environment_readiness_page — Страница готовности окружения (Environment Readiness). (c:ers · /readiness show)
+[[command]]
+command_id = "show_environment_readiness_page"
+melody_slug = "ers"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/readiness show"
+domain = "readiness"
+intent = "show"
+help = "Страница готовности окружения (Environment Readiness)."
+group = "Панели"
+
+# show_hybrid_index_page — Hybrid codebase index. (/index show)
+[[command]]
+command_id = "show_hybrid_index_page"
+melody_slug = "his"
+melody_shape = "simple"
+
+[[command.slash]]
+path = "/index show"
+domain = "index"
+intent = "show"
+help = "Hybrid codebase index."
+group = "Панели"
+
+# show_terminal_panel — c:ts (c:ts)
+[[command]]
+command_id = "show_terminal_panel"
+melody_slug = "ts"
+melody_shape = "simple"
+
+# show_web_ai_portal_page — Открыть Web AI Portal; опционально URL (как c:wai:…). Без UR… (/portal open)
+[[command]]
+command_id = "show_web_ai_portal_page"
+melody_slug = "wai"
+melody_shape = "parametric"
+melody_show_usage_hint_if_bare_slug = false
+melody_tail_signature = "<url:url>"
+melody_wire_class = "url_remainder"
+melody_chord_commit = "enter"
+melody_palette_hint_slug = "wai-url"
+melody_palette_usage_hint = "c:wai:<адрес> - веб-портал AI; адрес можно без схемы (или c:wai: для страницы по умолчанию)"
+melody_palette_usage_category = "Web AI Portal"
+
+[[command.slash]]
+path = "/portal open"
+domain = "portal"
+intent = "open"
+help = "Открыть Web AI Portal; опционально URL (как c:wai:…). Без URL — страница по умолчанию."
+group = "Web AI Portal"
+arg_tail = "optional"
+
+# ==============================================================================
+# Intercom inspect (local report)
+# ==============================================================================
+
+[[command]]
+[[command.slash]]
+path = "/intercom topic list"
+domain = "intercom"
+object = "topic"
+intent = "list"
+help = "Интерактивный список тем в ленте (клик — открыть). Текст для агента: /topic list text."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "topic_list"
+
+[[command]]
+[[command.slash]]
+path = "/intercom topic list text"
+domain = "intercom"
+object = "topic"
+intent = "list_text"
+help = "Текстовый список тем (для агента): main, active, число сообщений."
+group = "Intercom"
+kind = "report"
+report_handler = "topic_list_text"
+
+[[command]]
+[[command.slash]]
+path = "/intercom topic tree"
+domain = "intercom"
+object = "topic"
+intent = "tree"
+help = "Интерактивное дерево тем в ленте (клик — открыть). Текст: /topic tree text."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "topic_tree"
+
+[[command]]
+[[command.slash]]
+path = "/intercom topic tree text"
+domain = "intercom"
+object = "topic"
+intent = "tree_text"
+help = "Текстовое дерево веток (fork) с числом сообщений."
+group = "Intercom"
+kind = "report"
+report_handler = "topic_tree_text"
+
+[[command]]
+[[command.slash]]
+path = "/intercom topic create"
+domain = "intercom"
+object = "topic"
+intent = "create"
+help = "Новая тема с заголовком: /topic create <название>."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "topic_create"
+arg_tail = "required"
+
+[[command]]
+[[command.slash]]
+path = "/intercom topic rename"
+domain = "intercom"
+object = "topic"
+intent = "rename"
+help = "Переименовать текущую тему: /topic rename <название>."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "topic_rename"
+arg_tail = "required"
+
+[[command]]
+[[command.slash]]
+path = "/intercom spine list"
+domain = "intercom"
+object = "spine"
+intent = "list"
+help = "Product spine: линия, фокус, вехи (список)."
+group = "Intercom"
+kind = "report"
+report_handler = "spine_list"
+
+[[command]]
+[[command.slash]]
+path = "/intercom spine tree"
+domain = "intercom"
+object = "spine"
+intent = "tree"
+help = "Product spine: линия → фокус → вехи (дерево)."
+group = "Intercom"
+kind = "report"
+report_handler = "spine_tree"
+
+[[command]]
+[[command.slash]]
+path = "/intercom sedm scope"
+domain = "intercom"
+object = "sedm"
+intent = "scope"
+help = "SEDM scope strip: context + intent + decision one-liner."
+group = "Intercom"
+kind = "report"
+report_handler = "sedm_scope_text"
+
+[[command]]
+[[command.slash]]
+path = "/intercom sedm detail"
+domain = "intercom"
+object = "sedm"
+intent = "detail"
+help = "SEDM: scope strip + timeline cards активной workline."
+group = "Intercom"
+kind = "report"
+report_handler = "sedm_scope_detail"
+
+# chat_get_sedm_scope — JSON scope strip (MCP)
+[[command]]
+command_id = "chat_get_sedm_scope"
+
+[[command.slash]]
+path = "/intercom sedm show"
+domain = "intercom"
+object = "sedm"
+intent = "show"
+help = "SEDM scope strip (JSON)."
+group = "Intercom"
+
+# chat_record_sedm_intent — Intent card T1 (MCP)
+[[command]]
+command_id = "chat_record_sedm_intent"
+
+# chat_record_sedm_decision — Decision record (MCP)
+[[command]]
+command_id = "chat_record_sedm_decision"
+
+[[command]]
+[[command.slash]]
+path = "/intercom topic cards"
+domain = "intercom"
+object = "topic"
+intent = "cards"
+help = "Картотека тем (overview): карточки тем и spine; drill-in — /topic open."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "topic_cards"
+auto_run_on_commit = true
+auto_run_requires_args = false
+arg_tail = "none"
+
+[[command]]
+[[command.slash]]
+path = "/intercom topic open"
+domain = "intercom"
+object = "topic"
+intent = "open"
+help = "Открыть тему (detail): подсказки «id · заголовок»; аргумент — короткий id, заголовок или пусто — выбранная/активная."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "topic_open"
+completion = "session_topics"
+auto_run_on_commit = true
+auto_run_requires_args = false
+arg_tail = "optional"
+
+[[command]]
+[[command.slash]]
+path = "/intercom spine open"
+domain = "intercom"
+object = "spine"
+intent = "open"
+help = "Картотека (overview); то же, что /intercom topic cards."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "spine_open"
+auto_run_on_commit = true
+auto_run_requires_args = false
+arg_tail = "optional"
+
+[[command]]
+[[command.slash]]
+path = "/intercom message select"
+domain = "intercom"
+object = "message"
+intent = "select"
+help = "Выбрать сообщение по gutter (1-based): n, «n m» или «n:m» (как /editor line select); активно — конец диапазона."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "message_select"
+arg_tail = "required"
+
+[[command]]
+[[command.slash]]
+path = "/intercom message select clear"
+domain = "intercom"
+object = "message"
+intent = "select_clear"
+help = "Сбросить подсветку gutter-выбора и активное сообщение в detail-ленте."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "message_select_clear"
+
+[[command]]
+[[command.slash]]
+path = "/intercom message find"
+domain = "intercom"
+object = "message"
+intent = "find"
+help = "Сообщения ветки по коду (inferred из attach): selection, L:10-20, [M:…]."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "message_find"
+arg_tail = "required"
+
+[[command]]
+[[command.slash]]
+path = "/intercom message relate"
+domain = "intercom"
+object = "message"
+intent = "relate"
+help = "Связать диапазон gutter (#n или n:m) с кодом: «3:5 relate selection»; в лог — AttachmentAnchor, не голые строки."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "message_relate"
+arg_tail = "required"
+
+[[command]]
+[[command.slash]]
+path = "/intercom message anchors list"
+domain = "intercom"
+object = "message"
+intent = "anchors_list"
+help = "Якоря выбранного сообщения и черновика composer: a:id, статус resolve, путь. Без hit-test — затем /anchor peek <id>."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "message_anchors_list"
+
+[[command]]
+[[command.slash]]
+path = "/anchor peek"
+domain = "intercom"
+object = "anchor"
+intent = "peek"
+path_role = "alias"
+help = "Reveal вложения: № якоря (#1…) выбранного сообщения или 8 hex (⟦a:…⟧, list). Пример: /anchor peek 1"
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "anchor_peek"
+completion = "message_anchors"
+arg_tail = "required"
+
+[[command.slash]]
+path = "/intercom anchor peek"
+help = "То же, что /anchor peek — reveal вложения по № или 8 hex."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "anchor_peek"
+completion = "message_anchors"
+arg_tail = "required"
+
+[[command]]
+[[command.slash]]
+path = "/intercom server status"
+domain = "intercom"
+object = "server"
+intent = "status"
+help = "Статус локального intercom-service, /health и transport."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "server_status"
+
+[[command]]
+[[command.slash]]
+path = "/intercom server start"
+domain = "intercom"
+object = "server"
+intent = "start"
+help = "Запустить reference intercom-service (dotnet run). Опционально base URL."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "server_start"
+arg_tail = "optional"
+
+[[command]]
+[[command.slash]]
+path = "/intercom server stop"
+domain = "intercom"
+object = "server"
+intent = "stop"
+help = "Остановить intercom-service, запущенный из CIDE."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "server_stop"
+
+[[command]]
+[[command.slash]]
+path = "/intercom team members"
+domain = "intercom"
+object = "team"
+intent = "members"
+help = "Список участников team (member_id, role, display name)."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "team_members"
+
+[[command]]
+[[command.slash]]
+path = "/intercom team invite"
+domain = "intercom"
+object = "team"
+intent = "invite"
+help = "Создать invite token. Хвост: team_role (member, guest, admin…)."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "team_invite"
+arg_tail = "required"
+
+[[command]]
+[[command.slash]]
+path = "/intercom team seed"
+domain = "intercom"
+object = "team"
+intent = "seed"
+help = "Seed project+repo для resolve (ADR 0147 §1b). Хвост: project_id."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "team_seed_project"
+arg_tail = "required"
+
+[[command]]
+[[command.slash]]
+path = "/intercom agent list"
+domain = "intercom"
+object = "agent"
+intent = "list"
+help = "Список agent accounts в team (* — выбранный для fan-out)."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "agent_list"
+
+[[command]]
+[[command.slash]]
+path = "/intercom agent provision"
+domain = "intercom"
+object = "agent"
+intent = "provision"
+help = "Создать agent account. Хвост: display name."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "agent_provision"
+arg_tail = "required"
+
+[[command]]
+[[command.slash]]
+path = "/intercom agent select"
+domain = "intercom"
+object = "agent"
+intent = "select"
+help = "Выбрать agent member_id для transport fan-out."
+group = "Intercom"
+kind = "intercom"
+intercom_handler = "agent_select"
+arg_tail = "required"
+
+# ==============================================================================
+# Agent environment (ADR 0148 W1)
+# ==============================================================================
+
+[[command.slash]]
+path = "/agent verify"
+domain = "agent"
+intent = "verify"
+help = "Verification ladder (build + tests по policy). Хвост: minimal | standard | strict | ci_parity."
+group = "Agent"
+kind = "agent"
+arg_tail = "optional"
+
+[[command.slash]]
+path = "/agent cancel"
+help = "Отменить активный verify run."
+group = "Agent"
+kind = "agent"
+arg_tail = "none"
+
+[[command.slash]]
+path = "/agent status"
+help = "Статус AEE: активный verify, snapshot_id."
+group = "Agent"
+kind = "agent"
+arg_tail = "none"
+
+[[command.slash]]
+path = "/agent last"
+help = "Time accounting последнего verify run."
+group = "Agent"
+kind = "agent"
+arg_tail = "none"
+
+[[command.slash]]
+path = "/agent sandbox"
+help = "Подготовить sandbox substrate. Хвост: agent_ephemeral | agent_worktree | in_place."
+group = "Agent"
+kind = "agent"
+arg_tail = "optional"
+
+# ==============================================================================
+# Cockpit (ADR 0138)
+# ==============================================================================
+
+# cockpit.open_command_line — Cockpit Command Line (slash REPL над composer). (c:ccl · Ctrl+K /)
+[[command]]
+command_id = "cockpit.open_command_line"
+melody_slug = "ccl"
+melody_shape = "simple"
+melody_palette_usage_hint = "c:ccl или Ctrl+K затем / — полоса slash REPL (Enter — выполнить, Esc — закрыть)"
+melody_palette_usage_category = "Cockpit"
+
+[[command.slash]]
+path = "/cockpit command line"
+domain = "cockpit"
+object = "command"
+intent = "line"
+help = "Открыть Cockpit Command Line над composer (не путать с composer и не с MFD Terminal)."
+group = "Cockpit"
+
+# ==============================================================================
+# Help
+# ==============================================================================
+
+# local — Справка Intercom (локально, не в общий канал). (/help)
+[[command]]
+
+[[command.slash]]
+path = "/help"
+domain = "help"
+help = "Справка Intercom: темы, [вложения], слэши; /help <namespace> — только команды."
+group = "Справка"
+kind = "help"
+audience = "self"
+arg_tail = "optional"

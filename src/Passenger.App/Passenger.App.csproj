@@ -28,8 +28,10 @@
     <!-- The first start's pictures of Passenger in each theme it carries, dark and light (Welcome/FirstStartView.cs), taken
          by just first-start-shots. -->
     <AvaloniaResource Include="Assets/FirstStart/*.webp" />
-    <!-- Default CascadeIDE display TOML baseline (merged with user settings.toml and repo .cascade/workspace.toml). -->
+    <!-- Default CascadeIDE display, hotkeys, and intent-melody TOML baselines. -->
     <EmbeddedResource Include="Docking/defaults-display.toml" LogicalName="Docking/defaults-display.toml" />
+    <EmbeddedResource Include="Docking/hotkeys.toml" LogicalName="Docking/hotkeys.toml" />
+    <EmbeddedResource Include="Docking/intent-catalog.toml" LogicalName="Docking/intent-catalog.toml" />
     <!-- MSBuild's own schemas (dotnet/msbuild, MIT), which the .NET SDK does not carry: the elements, properties, items,
          metadata and tasks the code help in project files offers and describes (MSBuild/MSBuildSchema.cs). -->
     <EmbeddedResource Include="MSBuild/Schemas/*.xsd" LogicalName="MSBuild/%(Filename)%(Extension)" />
@@ -146,6 +148,10 @@
     <PackageReference Include="AIGuiders.Platform.Execution.Presentation.Binding" />
     <PackageReference Include="AIGuiders.Cdp.ScriptableIde" />
     <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane" />
+    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane.Melody" />
+    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane.Binding" />
+    <PackageReference Include="AIGuiders.Platform.Execution.CommandPlane.Binding.Sources.Toml" />
+    <PackageReference Include="AIGuiders.Platform.Notations.Keyboard.KeyGesture" />
     <PackageReference Include="AIGuiders.Platform.Execution.LanguageIntelligence.Relations" />
     <PackageReference Include="AIGuiders.Platform.Execution.Language.CSharp.Relations" />
     <PackageReference Include="AIGuiders.Platform.Execution.Language.Xml.Relations" />
@@ -288,6 +294,17 @@
       <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(NuGetPackageId)' == 'Microsoft.Azure.Cosmos' And '%(AssetType)' == 'native'" />
       <ContentWithTargetPath Remove="@(ContentWithTargetPath)"
                              Condition="$([System.String]::Copy('%(FullPath)').Replace('\', '/').ToLowerInvariant().Contains('/microsoft.azure.cosmos/'))" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="AliasTomlynSigned" AfterTargets="FindReferenceAssembliesForReferences">
+    <ItemGroup>
+      <ReferencePath Condition="'%(ReferencePath.Filename)' == 'Tomlyn.Signed'">
+        <Aliases>TomlynSigned</Aliases>
+      </ReferencePath>
+      <ReferencePathWithRefAssemblies Condition="'%(ReferencePathWithRefAssemblies.Filename)' == 'Tomlyn.Signed'">
+        <Aliases>TomlynSigned</Aliases>
+      </ReferencePathWithRefAssemblies>
     </ItemGroup>
   </Target>
 

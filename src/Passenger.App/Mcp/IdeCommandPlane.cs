@@ -4,6 +4,8 @@ using AIGuiders.Platform.Execution.CommandPlane.Commands;
 using AIGuiders.Platform.IntermediateRepresentation.Command;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using Passenger.App.Docking;
+using AttentionDisplayRole = AIGuiders.Platform.Modeling.Presentation.AttentionDisplayRole;
 
 namespace Passenger.App.Mcp;
 
@@ -67,14 +69,55 @@ internal sealed class IdeCommandPlane
         }
     }
 
+    private static readonly Dictionary<string, string> CatalogToolAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["build_solution_ui"] = McpTools.Build,
+        ["build_structured"] = McpTools.Build,
+        ["run_tests"] = McpTools.TestsRun,
+        ["run_affected_tests"] = McpTools.TestsRun,
+        ["debug_launch"] = McpTools.DebugStart,
+        ["debug_stop"] = McpTools.Stop,
+        ["git_commit"] = McpTools.VcsCommit,
+        ["git_status"] = McpTools.VcsStatus,
+        ["git_log"] = McpTools.VcsLog,
+        ["open_file"] = McpTools.Open,
+        ["search_workspace_text"] = McpTools.FindInFiles,
+        ["get_current_file_diagnostics"] = McpTools.Diagnostics,
+        ["get_ide_state"] = McpTools.Workspace,
+    };
+
     public PlatformCommandRegistry<IdeCommandContext> Registry => registry;
 
+    internal static string ResolveToolAlias(string commandId) =>
+        CatalogToolAliases.TryGetValue(commandId, out string? mapped) ? mapped : commandId;
+
     public bool TryGetDescriptor(string commandId, out CommandDescriptor? descriptor) =>
-        descriptors.TryGetValue(commandId, out descriptor);
+        descriptors.TryGetValue(ResolveCommandId(commandId), out descriptor);
 
     public async Task<CallToolResult> ExecuteAsync(string commandId, IdeCommandContext context, CancellationToken cancel)
     {
-        if (!registry.TryGet(commandId, out IPlatformCommand<IdeCommandContext>? command) || command is null)
+        if (commandId.Equals("show_pfd_region_panel", StringComparison.OrdinalIgnoreCase)
+            || commandId.Equals("toggle_pfd_region_expanded", StringComparison.OrdinalIgnoreCase))
+        {
+            await UiThread.InvokeAsync(() =>
+            {
+                context.Window.Dock.ActivateDisplayRole(AttentionDisplayRole.Pfd);
+                return true;
+            });
+            return new CallToolResult { Content = [new TextContentBlock { Text = "OK" }] };
+        }
+        if (commandId.Equals("toggle_mfd_region_expanded", StringComparison.OrdinalIgnoreCase))
+        {
+            await UiThread.InvokeAsync(() =>
+            {
+                context.Window.Dock.ActivateDisplayRole(AttentionDisplayRole.Mfd);
+                return true;
+            });
+            return new CallToolResult { Content = [new TextContentBlock { Text = "OK" }] };
+        }
+
+        string resolved = ResolveCommandId(commandId);
+        if (!registry.TryGet(resolved, out IPlatformCommand<IdeCommandContext>? command) || command is null)
         {
             throw new ArgumentException($"Unknown command '{commandId}'", nameof(commandId));
         }
@@ -84,6 +127,24 @@ internal sealed class IdeCommandPlane
             throw new InvalidOperationException(outcome.Error ?? $"Command '{commandId}' failed");
         }
         return context.Result ?? new CallToolResult { Content = [new TextContentBlock { Text = "OK" }] };
+    }
+
+    private string ResolveCommandId(string commandId)
+    {
+        if (registry.Contains(commandId))
+        {
+            return commandId;
+        }
+        string toolAlias = ResolveToolAlias(commandId);
+        if (registry.Contains(toolAlias))
+        {
+            return toolAlias;
+        }
+        if (CascadeChordHost.TryMapCommandIdToActionId(commandId, out string actionId) && registry.Contains(actionId))
+        {
+            return actionId;
+        }
+        return commandId;
     }
 
     private void Register(IPlatformCommand<IdeCommandContext> command, Action<CommandDescriptorBuilder> configure)

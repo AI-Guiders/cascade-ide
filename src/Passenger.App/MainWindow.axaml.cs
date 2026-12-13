@@ -306,6 +306,13 @@ public partial class MainWindow : IdeWindow
         };
         testGutter = new Testing.TestGutter(Bottom.TestTree);
         cockpitTelemetry = new Docking.CockpitTelemetryHost(Editors);
+        cockpitTelemetry.SuggestedMfdPage += (_, toolId) =>
+        {
+            if (Dock.IsCockpit)
+            {
+                Dock.SelectCockpitPage(toolId, activateHost: false);
+            }
+        };
         Closed += (_, _) => cockpitTelemetry.Dispose();
         Bind(session);
         Bottom.Run.OfferWhenEmpty(WindowWords.RunOutputShowsHere, AppActions.RunProgram, ActionTitles.RunProgram);
@@ -496,6 +503,10 @@ public partial class MainWindow : IdeWindow
         {
             return;
         }
+        if (cascadeChords?.HandleKeyDown(window, e, keys, popups.IsOpen, settings.Keymap) == true)
+        {
+            return;
+        }
         // A chord the keymap began takes its second key, whatever Vim would make of it.
         if (!keys.IsPending && EditorWithKeys(window, focused) is { } vimEditor && vimEditor.PressVim(e, out string? vimAction, out int repeat))
         {
@@ -509,6 +520,10 @@ public partial class MainWindow : IdeWindow
         string? action = keys.Press(e, out bool consumed, out bool shifted);
         if (action is null)
         {
+            if (!consumed && !keys.IsPending && cascadeChords?.IsArmed == true)
+            {
+                cascadeChords.NotifyArmed();
+            }
             e.Handled |= consumed;
             return;
         }
