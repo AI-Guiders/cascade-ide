@@ -7,8 +7,8 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Docking;
-using AttentionDisplayRole = AIGuiders.Platform.Modeling.Gdl.Presentation.AttentionDisplayRole;
-using PhysicalScreenSelectorKind = AIGuiders.Platform.Modeling.Gdl.Presentation.PhysicalScreenSelectorKind;
+using AttentionDisplayRole = AIGuiders.Platform.Modeling.Presentation.AttentionDisplayRole;
+using PhysicalScreenSelectorKind = AIGuiders.Platform.Modeling.Presentation.PhysicalScreenSelectorKind;
 
 namespace Passenger.Tests;
 

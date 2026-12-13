@@ -203,23 +203,36 @@
     <PackageVersion Include="Microsoft.TestPlatform.TranslationLayer" Version="18.12.0" />
     <!-- The Windows install's hooks, at the version of the vpk tool that packs it (dotnet-tools.json). -->
     <PackageVersion Include="Velopack" Version="1.2.161" />
-    <!-- CascadeIDE presentation topology IR, notation parser, display binding and JSON sources (GUIDERS-ADR-0029 / 0058). -->
-    <PackageVersion Include="AIGuiders.Platform.Execution.Sources" Version="0.32.5" />
-    <PackageVersion Include="AIGuiders.Platform.Execution.Sources.File" Version="0.32.5" />
-    <PackageVersion Include="AIGuiders.Platform.Execution.Sources.Json" Version="0.32.5" />
-    <PackageVersion Include="AIGuiders.Platform.IntermediateRepresentation.Presentation" Version="0.32.5" />
-    <PackageVersion Include="AIGuiders.Platform.Notations.Presentation.Topology" Version="0.32.5" />
-    <PackageVersion Include="AIGuiders.Platform.Execution.Presentation.Binding" Version="0.32.5" />
+    <!-- CascadeIDE presentation topology IR, notation parser, display binding and JSON/TOML sources (GUIDERS-ADR-0029 / 0058). -->
+    <PackageVersion Include="AIGuiders.Platform.Modeling.Presentation" Version="0.2.7" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Sources" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Sources.File" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Sources.Json" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Sources.Toml" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Combinations" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Combinations.Overlay" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Combinations.Sources" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.IntermediateRepresentation.Presentation" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Notations.Presentation.Topology" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Presentation.Binding" Version="0.32.8" />
     <!-- ScriptableIDE CSX host, anchor resolvers and evidence projection for CascadeIDE MCP and Script Pad. -->
     <PackageVersion Include="AIGuiders.Cdp.ScriptableIde" Version="0.1.67" />
     <!-- Unified GoF command plane registry and descriptors for CascadeIDE commands and palette. -->
-    <PackageVersion Include="AIGuiders.Platform.Execution.CommandPlane" Version="0.32.5" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.CommandPlane" Version="0.32.8" />
     <!-- Unified bracket-anchor router (C#/XML/TextNeedle/line corridor) and Modeling geometry/CodeCenter contracts. -->
-    <PackageVersion Include="AIGuiders.Platform.Execution.LanguageIntelligence.Relations" Version="0.32.5" />
-    <PackageVersion Include="AIGuiders.Platform.Execution.Language.CSharp.Relations" Version="0.32.5" />
-    <PackageVersion Include="AIGuiders.Platform.Execution.Language.Xml.Relations" Version="0.32.5" />
-    <PackageVersion Include="AIGuiders.Platform.Modeling.LanguageIntelligence.Relations" Version="0.2.1" />
-    <PackageVersion Include="AIGuiders.Platform.Modeling.CodeCenter" Version="0.2.1" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.LanguageIntelligence.Relations" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Language.CSharp.Relations" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Language.Xml.Relations" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Modeling.LanguageIntelligence.Relations" Version="0.2.7" />
+    <PackageVersion Include="AIGuiders.Platform.Modeling.CodeCenter" Version="0.2.7" />
+    <!-- Cockpit execution subsystem (DataBus, Transport, Channels, CDS, Composition, IDS) for CascadeIDE adapters. -->
+    <PackageVersion Include="AIGuiders.Platform.Execution.Cockpit.Abstractions" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Cockpit.DataBus" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Cockpit.Transport" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Cockpit.Channels" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Cockpit.Cds" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Cockpit.Composition" Version="0.32.8" />
+    <PackageVersion Include="AIGuiders.Platform.Execution.Cockpit.Ids" Version="0.32.8" />
   </ItemGroup>
   <!-- The project host (Passenger.Host): MSBuild compiled against at the oldest an SDK it may load carries (8.0.4xx's
        17.11), never copied, and MSBuildLocator at the version Roslyn's own build host uses. -->

@@ -123,10 +123,15 @@
     <PackageReference Include="Svg.Skia" />
     <!-- The Windows install's hooks: what its installer and uninstaller ask of Passenger.exe (Installation.cs). -->
     <PackageReference Include="Velopack" />
-    <!-- Presentation topology IR, notation parser, display binding and JSON sources for multi-window (P)(F)(M) layout. -->
+    <!-- Presentation topology IR, notation parser, display binding and JSON/TOML sources for multi-window layout. -->
+    <PackageReference Include="AIGuiders.Platform.Modeling.Presentation" />
     <PackageReference Include="AIGuiders.Platform.Execution.Sources" />
     <PackageReference Include="AIGuiders.Platform.Execution.Sources.File" />
     <PackageReference Include="AIGuiders.Platform.Execution.Sources.Json" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Sources.Toml" />
+    <PackageReference Include="AIGuiders.Platform.Combinations" />
+    <PackageReference Include="AIGuiders.Platform.Combinations.Overlay" />
+    <PackageReference Include="AIGuiders.Platform.Combinations.Sources" />
     <PackageReference Include="AIGuiders.Platform.IntermediateRepresentation.Presentation" />
     <PackageReference Include="AIGuiders.Platform.Notations.Presentation.Topology" />
     <PackageReference Include="AIGuiders.Platform.Execution.Presentation.Binding" />
@@ -137,6 +142,13 @@
     <PackageReference Include="AIGuiders.Platform.Execution.Language.Xml.Relations" />
     <PackageReference Include="AIGuiders.Platform.Modeling.LanguageIntelligence.Relations" />
     <PackageReference Include="AIGuiders.Platform.Modeling.CodeCenter" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Cockpit.Abstractions" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Cockpit.DataBus" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Cockpit.Transport" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Cockpit.Channels" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Cockpit.Cds" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Cockpit.Composition" />
+    <PackageReference Include="AIGuiders.Platform.Execution.Cockpit.Ids" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" />
   </ItemGroup>
 

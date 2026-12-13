@@ -1,5 +1,5 @@
 using System.Globalization;
-using AIGuiders.Platform.Modeling.Gdl.Presentation;
+using AIGuiders.Platform.Modeling.Presentation;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
