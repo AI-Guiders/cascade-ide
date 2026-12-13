@@ -26,6 +26,9 @@ public sealed record DockLayout : IStateDocument<DockLayout>
     /// <summary>The <c>(M)</c> cockpit host window's bounds in screen pixels, if placed.</summary>
     public int[]? MfdBounds { get; init; }
 
+    /// <summary>The combined <c>(P+M)</c> / <c>(P/M)</c> satellite window's bounds in screen pixels, if placed.</summary>
+    public int[]? PmBounds { get; init; }
+
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
     /// <summary>A window placed where this build has no place (a later build's) stays where it was added, one in a mode it
@@ -45,6 +48,7 @@ public sealed record DockLayout : IStateDocument<DockLayout>
         Wide = Wide is { } wide ? new AreaSizes(Size(wide.LeftWidth), Size(wide.RightWidth), Size(wide.BottomHeight)) : null,
         PfdBounds = PfdBounds is [_, _, > 0, > 0] ? PfdBounds : null,
         MfdBounds = MfdBounds is [_, _, > 0, > 0] ? MfdBounds : null,
+        PmBounds = PmBounds is [_, _, > 0, > 0] ? PmBounds : null,
     };
 
     private static double Size(double value) => value is >= 0 and <= LargestArea ? value : 0;

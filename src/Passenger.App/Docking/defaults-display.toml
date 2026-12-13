@@ -1,0 +1,34 @@
+# CascadeIDE display defaults (embedded baseline for Combinations overlay).
+
+[display]
+maximize_hosts_on_dedicated_screens = true
+prefer_repo_instruments = false
+
+[display.screens]
+topology = "(F)"
+
+[display.screens.grammar]
+brackets = "()"
+between_screens = " "
+between_zones = "+"
+pfd = "P"
+forward = "F"
+mfd = "M"
+
+[display.presentation]
+tier = "auto"
+cockpit_min_total_width_px = 4800
+cockpit_min_anchor_width_px = 1280
+compact_intercom_placement = "side"
+compact_auxiliary_panel_width_px = 380
+ultrawide_cockpit_enabled = true
+tier_first_run_completed = false
+
+[display.pfd]
+open_on_startup = false
+
+[display.mfd]
+open_on_startup = false
+
+[display.pm]
+open_on_startup = false

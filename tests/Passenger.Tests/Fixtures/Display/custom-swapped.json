@@ -1,0 +1,8 @@
+{
+  "profileId": "custom-swapped",
+  "bindings": [
+    { "hostIndex": 0, "screen": "index:1" },
+    { "hostIndex": 1, "screen": "ultrawide:0.25,0,0.5,1" },
+    { "hostIndex": 2, "screen": "primary" }
+  ]
+}

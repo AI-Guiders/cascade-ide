@@ -1,0 +1,22 @@
+[ai]
+mode = "mcp_only"
+
+[display.screens]
+topology = "[PFD+FWD][MFD]"
+
+[display.screens.grammar]
+brackets = "[]"
+between_screens = ""
+between_zones = "+"
+pfd = "PFD"
+forward = "FWD"
+mfd = "MFD"
+
+[display.presentation]
+tier = "cockpit"
+
+[display.mfd]
+pixel_x = 1920
+pixel_y = 0
+width = 1280.0
+height = 720.0

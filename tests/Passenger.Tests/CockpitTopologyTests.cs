@@ -1,6 +1,7 @@
 using AIGuiders.Platform.Execution.Presentation.Binding;
 using AIGuiders.Platform.Execution.Sources;
 using AIGuiders.Platform.IntermediateRepresentation.Presentation;
+using AIGuiders.Platform.Notations.Presentation.Topology;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -9,12 +10,14 @@ using Passenger.App;
 using Passenger.App.Docking;
 using AttentionDisplayRole = AIGuiders.Platform.Modeling.Presentation.AttentionDisplayRole;
 using PhysicalScreenSelectorKind = AIGuiders.Platform.Modeling.Presentation.PhysicalScreenSelectorKind;
+using TopologyGrammar = AIGuiders.Platform.Notations.Presentation.Topology.TopologyGrammar;
 
 namespace Passenger.Tests;
 
-/// <summary>Three-window <c>(P)(F)(M)</c> cockpit topology: parses via platform <c>TopologyNotation</c>, resolves
-/// physical screen bindings across 1–3 monitors, opens single-<c>ToolPane</c> <c>OneOf</c> page stacks for <c>P</c> and
-/// <c>M</c> beside an editor-only <c>MainWindow</c>, and restores Compact layout cleanly.</summary>
+/// <summary>Multi-grammar cockpit topology: TOML + Combinations display settings merge, parsing via
+/// <c>TopologyNotation</c>, physical screen binding resolution across 1–3 monitors, and materializing arbitrary
+/// <c>(F)</c>, <c>(P+F+M)</c>, <c>(0.25P+0.75F)(M)</c>, <c>(P+M)(F)</c>, <c>(P/M)(F)</c>, and <c>(P)(F)(M)</c>
+/// layouts in <see cref="DockHost"/>.</summary>
 [SameOnEverySystem]
 public sealed class CockpitTopologyTests
 {
@@ -47,17 +50,8 @@ public sealed class CockpitTopologyTests
         Assert.Equal(4480, three.Mfd.Position.X);
 
         // Custom JSON binding source overrides physical screen placement (swap P and M + ultrawide region).
-        const string json = """
-            {
-              "profileId": "custom-swapped",
-              "bindings": [
-                { "hostIndex": 0, "screen": "index:1" },
-                { "hostIndex": 1, "screen": "ultrawide:0.25,0,0.5,1" },
-                { "hostIndex": 2, "screen": "primary" }
-              ]
-            }
-            """;
-        ISource<DisplayBindingProfile> source = DisplayBindingSources.ProfileFromJson(json, "test:custom");
+        string jsonPath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Display", "custom-swapped.json");
+        ISource<DisplayBindingProfile> source = DisplayBindingSources.ProfileFromJson(File.ReadAllText(jsonPath), "test:custom");
         CockpitPlacement custom = CockpitTopology.Resolve([
             (new PixelRect(0, 0, 3840, 1080), 1.0),
             (new PixelRect(3840, 0, 1920, 1080), 1.0),
@@ -68,6 +62,60 @@ public sealed class CockpitTopologyTests
         Assert.Equal(960, custom.Forward.Position.X);
         Assert.Equal(1920, custom.Forward.Size.Width);
         Assert.Equal(0, custom.Mfd.Position.X);
+    }
+
+    [Theory]
+    [InlineData("(F)", 1, 0, false)]
+    [InlineData("(P+F+M)", 1, 0, true)]
+    [InlineData("(0.25P+0.75F)(M)", 2, 0, true)]
+    [InlineData("(P+M)(F)", 2, 1, false)]
+    [InlineData("(P/M)(F)", 2, 1, false)]
+    [InlineData("(P)(F)(M)", 3, 1, false)]
+    public void Presentation_grammar_wires_parse_and_resolve_display_groups(
+        string wire,
+        int expectedHosts,
+        int expectedForwardHostIndex,
+        bool expectedPfdWithForward)
+    {
+        CockpitPlacement placement = CockpitTopology.Resolve(wire, [
+            (new PixelRect(0, 0, 1920, 1080), 1.0),
+            (new PixelRect(1920, 0, 1920, 1080), 1.0),
+        ]);
+        Assert.Equal(expectedHosts, placement.Hosts.Count);
+        Assert.Equal(expectedForwardHostIndex, placement.ForwardHostIndex);
+        Assert.Equal(expectedPfdWithForward, placement.Hosts[placement.ForwardHostIndex].Contains(AttentionDisplayRole.Pfd));
+    }
+
+    [Fact]
+    public void Display_config_sources_merges_embedded_defaults_user_toml_and_workspace_toml()
+    {
+        string folder = TestFolders.Create("display-toml-");
+        try
+        {
+            string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Display");
+            string userToml = Path.Combine(fixtures, "user-settings.toml");
+            string cascadeDir = Path.Combine(folder, ".cascade");
+            Directory.CreateDirectory(cascadeDir);
+            File.Copy(Path.Combine(fixtures, "workspace.toml"), Path.Combine(cascadeDir, "workspace.toml"));
+
+            CascadeDisplayDocument merged = DisplayConfigSources.Load(userToml, folder);
+            Assert.NotNull(merged.Display);
+            Assert.True(merged.Display!.MaximizeHostsOnDedicatedScreens);
+            Assert.Equal("cockpit", merged.Display.Presentation?.Tier);
+            Assert.Equal("[PFD][FWD][MFD]", merged.Display.Screens?.Topology);
+            Assert.Equal("[]", merged.Display.Screens?.Grammar?.Brackets);
+            Assert.Equal(1920, merged.Display.Mfd?.PixelX);
+
+            TopologyGrammar grammar = DisplayConfigSources.ToGrammar(merged);
+            string wire = DisplayConfigSources.ResolveEffectiveWire(WorkspaceTopology.Compact, merged);
+            (PresentationTopology topology, IReadOnlyList<PresentationDisplayGroup> groups) = CockpitTopology.Parse(wire, grammar);
+            Assert.Equal(3, topology.HostCount);
+            Assert.Equal(3, groups.Count);
+        }
+        finally
+        {
+            TestFolders.Delete(folder);
+        }
     }
 
     [AvaloniaFact]
@@ -122,6 +170,53 @@ public sealed class CockpitTopologyTests
             Assert.False(window.DockHost.IsCockpit);
             Assert.Empty(window.DockHost.CockpitWindows);
             Assert.All(previous, h => Assert.False(h.IsVisible));
+            Assert.True(window.DockHost.ColumnDefinitions[0].ActualWidth > 0);
+        }
+        finally
+        {
+            IReadOnlyList<IdeWindow> remaining = window.DockHost.CockpitWindows;
+            window.Close();
+            Ui.Settle();
+            Assert.All(remaining, h => Assert.False(h.IsVisible));
+            TestFolders.Delete(folder);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("(0.25P+0.75F)(M)", 1, true, false, 1)]
+    [InlineData("(P+M)(F)", 1, false, false, 2)]
+    [InlineData("(P/M)(F)", 1, false, false, 1)]
+    [InlineData("(P+F+M)", 0, true, true, 0)]
+    public void DockHost_materializes_multi_grammar_topologies(
+        string wire,
+        int expectedSatelliteWindows,
+        bool expectedLeftHostedInMain,
+        bool expectedRightHostedInMain,
+        int expectedFirstSatellitePanes)
+    {
+        string folder = TestFolders.Create("grammar-");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.DockHost.TopologyWire = wire;
+            Ui.Settle();
+
+            Assert.Equal(expectedSatelliteWindows, window.DockHost.CockpitWindows.Count);
+            Assert.Equal(expectedLeftHostedInMain, window.DockHost.ColumnDefinitions[0].ActualWidth > 0);
+            Assert.Equal(expectedRightHostedInMain, window.DockHost.ColumnDefinitions[6].ActualWidth > 0);
+
+            if (expectedSatelliteWindows > 0)
+            {
+                IdeWindow satellite = window.DockHost.CockpitWindows[0];
+                Assert.True(satellite.IsVisible);
+                int paneHeaders = satellite.GetVisualDescendants().OfType<TextBlock>()
+                    .Count(t => t.Classes.Contains(StyleClasses.ToolTitle));
+                Assert.Equal(expectedFirstSatellitePanes, paneHeaders);
+            }
+
+            window.DockHost.TopologyWire = CockpitTopology.CompactWire;
+            Ui.Settle();
+            Assert.Empty(window.DockHost.CockpitWindows);
             Assert.True(window.DockHost.ColumnDefinitions[0].ActualWidth > 0);
         }
         finally

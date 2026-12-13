@@ -1,0 +1,5 @@
+[workspace.adr]
+auto_include = "linked"
+
+[display.screens]
+topology = "[PFD][FWD][MFD]"

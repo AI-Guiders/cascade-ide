@@ -1,5 +1,9 @@
 using System.Globalization;
-using AIGuiders.Platform.Modeling.Presentation;
+using AIGuiders.Platform.Execution.Presentation.Binding;
+using AIGuiders.Platform.IntermediateRepresentation.Presentation;
+using AIGuiders.Platform.Notations.Presentation.Topology;
+using AttentionDisplayRole = AIGuiders.Platform.Modeling.Presentation.AttentionDisplayRole;
+using ZoneComposeKind = AIGuiders.Platform.Modeling.Presentation.ZoneComposeKind;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -99,15 +103,20 @@ public sealed class DockHost : Grid
     /// <summary>The IDE's window the frame is in, once it is.</summary>
     private Window? host;
 
-    private readonly Dictionary<AttentionDisplayRole, CockpitHostWindow> cockpits = [];
-    private readonly TabsInSight pfdSight = new();
-    private readonly TabsInSight mfdSight = new();
+    private readonly Dictionary<int, CockpitHostWindow> cockpits = [];
+    private readonly Dictionary<(int HostIndex, AttentionDisplayRole Role), TabsInSight> cockpitSights = [];
+    private readonly Dictionary<(int HostIndex, AttentionDisplayRole Role), ToolWindow?> activeCockpitTools = [];
     private WorkspaceTopology topology = WorkspaceTopology.Compact;
+    private string topologyWire = CockpitTopology.CompactWire;
+    private TopologyGrammar topologyGrammar = TopologyGrammar.Default;
+    private CascadeDisplayDocument? displayConfig;
+    private IReadOnlyList<PresentationDisplayGroup> activeGroups = [];
+    private bool pfdHostedInMain = true;
+    private bool mfdHostedInMain = true;
     private PixelRect? pfdBounds;
     private PixelRect? mfdBounds;
+    private PixelRect? pmBounds;
     private (WindowState State, PixelPoint Position, double Width, double Height)? compactHostBounds;
-    private ToolWindow? activePfd;
-    private ToolWindow? activeMfd;
 
     private readonly DockDrag drag;
 
@@ -284,7 +293,7 @@ public sealed class DockHost : Grid
                     Hide(peeked.Id);
                 }
             }, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
-            if (topology == WorkspaceTopology.Cockpit)
+            if (IsCockpit)
             {
                 EnsureCockpits();
                 Layout();
@@ -363,7 +372,8 @@ public sealed class DockHost : Grid
         }
     }
 
-    /// <summary>The topology wire active for the window: <c>single</c> in Compact, <c>(P)(F)(M)</c> in Cockpit.</summary>
+    /// <summary>The topology wire active for the window: <c>single</c> in Compact, or any grammar wire such as
+    /// <c>(P)(F)(M)</c>, <c>(0.25P+0.75F)(M)</c>, <c>(P+M)(F)</c>.</summary>
     public WorkspaceTopology Topology
     {
         get => topology;
@@ -373,25 +383,84 @@ public sealed class DockHost : Grid
             {
                 return;
             }
-            topology = value;
-            if (topology == WorkspaceTopology.Cockpit)
-            {
-                EnsureCockpits();
-            }
-            else
-            {
-                CloseCockpits();
-                RestoreCompactHost();
-            }
-            Layout();
+            ApplyTopology(value, explicitWire: null, displayConfig);
         }
     }
 
-    /// <summary>Whether the window is currently arranged as a 3-window <c>(P)(F)(M)</c> cockpit.</summary>
-    public bool IsCockpit => topology == WorkspaceTopology.Cockpit;
+    /// <summary>The active presentation grammar wire (e.g. <c>single</c>, <c>(P+F+M)</c>, <c>(0.25P+0.75F)(M)</c>).</summary>
+    public string TopologyWire
+    {
+        get => topologyWire;
+        set => ApplyTopology(topology, value, displayConfig);
+    }
 
-    /// <summary>Open <c>(P)</c> and <c>(M)</c> cockpit windows while in <see cref="WorkspaceTopology.Cockpit"/>.</summary>
+    /// <summary>Whether the window is currently arranged with multi-zone / multi-window cockpit topology.</summary>
+    public bool IsCockpit => topology == WorkspaceTopology.Cockpit || !pfdHostedInMain || !mfdHostedInMain || !IsSingleCompactWire(topologyWire);
+
+    /// <summary>Active display groups parsed from <see cref="TopologyWire"/>.</summary>
+    public IReadOnlyList<PresentationDisplayGroup> ActiveGroups => activeGroups;
+
+    /// <summary>Open satellite cockpit windows while in a multi-host topology.</summary>
     public IReadOnlyList<IdeWindow> CockpitWindows => [.. cockpits.Values];
+
+    /// <summary>Apply CascadeIDE TOML display configuration and optionally switch topology wire.</summary>
+    public void ApplyDisplayConfig(CascadeDisplayDocument? config, string? explicitWire = null)
+    {
+        displayConfig = config;
+        ApplyTopology(topology, explicitWire, config);
+    }
+
+    private void ApplyTopology(WorkspaceTopology nextMode, string? explicitWire, CascadeDisplayDocument? nextConfig)
+    {
+        TopologyGrammar nextGrammar = DisplayConfigSources.ToGrammar(nextConfig);
+        string nextWire = DisplayConfigSources.ResolveEffectiveWire(nextMode, nextConfig, explicitWire);
+        IReadOnlyList<PresentationDisplayGroup> nextGroups = IsSingleCompactWire(nextWire)
+            ? []
+            : CockpitTopology.Parse(nextWire, nextGrammar).Groups;
+
+        bool changed = nextMode != topology
+            || !string.Equals(nextWire, topologyWire, StringComparison.Ordinal)
+            || !Equals(nextGrammar, topologyGrammar)
+            || !ReferenceEquals(nextConfig, displayConfig);
+
+        topology = nextMode;
+        topologyWire = nextWire;
+        topologyGrammar = nextGrammar;
+        displayConfig = nextConfig;
+        activeGroups = nextGroups;
+
+        if (nextGroups.Count == 0)
+        {
+            pfdHostedInMain = true;
+            mfdHostedInMain = true;
+        }
+        else
+        {
+            PresentationDisplayGroup? forwardGroup = nextGroups.FirstOrDefault(g => g.Slots.Any(s => s.Zone == AttentionDisplayRole.Forward));
+            pfdHostedInMain = forwardGroup is null || forwardGroup.Slots.Any(s => s.Zone == AttentionDisplayRole.Pfd);
+            mfdHostedInMain = forwardGroup is null || forwardGroup.Slots.Any(s => s.Zone == AttentionDisplayRole.Mfd);
+        }
+
+        if (!changed)
+        {
+            return;
+        }
+
+        CloseCockpits();
+        if (nextGroups.Count > 1 || (!pfdHostedInMain || !mfdHostedInMain))
+        {
+            EnsureCockpits();
+        }
+        else
+        {
+            RestoreCompactHost();
+            ApplyForwardGroupWeights(nextGroups.FirstOrDefault());
+        }
+        Layout();
+    }
+
+    private static bool IsSingleCompactWire(string? wire) =>
+        string.IsNullOrWhiteSpace(wire) || string.Equals(wire.Trim(), CockpitTopology.CompactWire, StringComparison.OrdinalIgnoreCase);
 
     private static AttentionDisplayRole CockpitRoleOf(ToolAnchor anchor) => anchor switch
     {
@@ -399,14 +468,31 @@ public sealed class DockHost : Grid
         _ => AttentionDisplayRole.Mfd,
     };
 
+    private bool AnchorHostedInMain(ToolAnchor anchor) =>
+        CockpitRoleOf(anchor) == AttentionDisplayRole.Pfd ? pfdHostedInMain : mfdHostedInMain;
+
+    private IReadOnlyList<ToolWindow> MainHostedOnStripes =>
+        [.. OnStripes.Where(w => AnchorHostedInMain(w.Anchor))];
+
     public event EventHandler? CockpitDismissed;
 
     private List<ToolWindow> CockpitStack(AttentionDisplayRole role) =>
         [.. OnStripes.Where(w => w.Mode == ToolMode.Docked && CockpitRoleOf(w.Anchor) == role).OrderBy(w => w.Anchor).ThenBy(w => w.Order)];
 
+    private List<ToolWindow> CockpitStackForGroup(PresentationDisplayGroup group)
+    {
+        HashSet<AttentionDisplayRole> roles = [.. group.Slots.Select(s => s.Zone)];
+        return [.. OnStripes.Where(w => w.Mode == ToolMode.Docked && roles.Contains(CockpitRoleOf(w.Anchor))).OrderBy(w => w.Anchor).ThenBy(w => w.Order)];
+    }
+
     private void EnsureCockpits()
     {
-        if (host is null || cockpits.Count == 2)
+        if (host is null || activeGroups.Count == 0)
+        {
+            return;
+        }
+        int expectedSatellites = activeGroups.Count(g => !g.Slots.Any(s => s.Zone == AttentionDisplayRole.Forward));
+        if (cockpits.Count == expectedSatellites && expectedSatellites > 0)
         {
             return;
         }
@@ -424,12 +510,110 @@ public sealed class DockHost : Grid
                 }
             }
         }
-        CockpitPlacement placement = CockpitTopology.Resolve(screens, preferredForwardScreenIndex: preferredForward);
-        PlaceForwardHost(placement.Forward);
-        EnsureCockpit(AttentionDisplayRole.Pfd, pfdBounds, placement.Pfd);
-        EnsureCockpit(AttentionDisplayRole.Mfd, mfdBounds, placement.Mfd);
-        pfdSight.Forget();
-        mfdSight.Forget();
+        CockpitPlacement placement = CockpitTopology.Resolve(topologyWire, screens, topologyGrammar, preferredForwardScreenIndex: preferredForward);
+        if (placement.ForwardHostIndex >= 0)
+        {
+            CockpitHostPlacement forwardPlacement = placement.Hosts[placement.ForwardHostIndex];
+            if (placement.Hosts.Count > 1)
+            {
+                PlaceForwardHost(forwardPlacement.Frame);
+            }
+            ApplyForwardGroupWeights(forwardPlacement.Group, forwardPlacement.Frame.Size.Width);
+        }
+        foreach (CockpitHostPlacement item in placement.Hosts)
+        {
+            if (item.HostIndex == placement.ForwardHostIndex)
+            {
+                continue;
+            }
+            EnsureCockpit(item.HostIndex, item.Group, KeptBoundsFor(item.Group), item.Frame);
+        }
+        foreach (TabsInSight sight in cockpitSights.Values)
+        {
+            sight.Forget();
+        }
+    }
+
+    private void ApplyForwardGroupWeights(PresentationDisplayGroup? forwardGroup, double? targetWidth = null)
+    {
+        if (forwardGroup is null || forwardGroup.Compose != ZoneComposeKind.Split || forwardGroup.Slots.Count <= 1)
+        {
+            return;
+        }
+        double totalWeight = forwardGroup.Slots.Sum(s => s.Weight is > 0 ? s.Weight.Value : 1.0);
+        if (totalWeight <= 0)
+        {
+            return;
+        }
+        bool hasExplicitWeight = forwardGroup.Slots.Any(s => s.Weight is > 0);
+        if (!hasExplicitWeight)
+        {
+            return;
+        }
+        double across = targetWidth is > 0 ? targetWidth.Value : host?.ClientSize.Width ?? Bounds.Width;
+        if (across <= 0)
+        {
+            across = 1920;
+        }
+        foreach (PresentationZoneSlot slot in forwardGroup.Slots)
+        {
+            double share = (slot.Weight is > 0 ? slot.Weight.Value : 1.0) / totalWeight;
+            double width = Math.Floor(across * share);
+            if (slot.Zone == AttentionDisplayRole.Pfd)
+            {
+                leftWidth = Math.Max(180, width);
+            }
+            else if (slot.Zone == AttentionDisplayRole.Mfd)
+            {
+                rightWidth = Math.Max(180, width);
+            }
+        }
+    }
+
+    private PixelRect? KeptBoundsFor(PresentationDisplayGroup group)
+    {
+        bool hasPfd = group.Slots.Any(s => s.Zone == AttentionDisplayRole.Pfd);
+        bool hasMfd = group.Slots.Any(s => s.Zone == AttentionDisplayRole.Mfd);
+        if (hasPfd && hasMfd)
+        {
+            return pmBounds ?? FromDisplayConfig(displayConfig?.Display?.Pm);
+        }
+        if (hasPfd)
+        {
+            return pfdBounds ?? FromDisplayConfig(displayConfig?.Display?.Pfd);
+        }
+        if (hasMfd)
+        {
+            return mfdBounds ?? FromDisplayConfig(displayConfig?.Display?.Mfd);
+        }
+        return null;
+    }
+
+    private static PixelRect? FromDisplayConfig(CascadeDisplayHostSection? hostSection)
+    {
+        if (hostSection is not { PixelX: int x, PixelY: int y, Width: > 0 and double w, Height: > 0 and double h })
+        {
+            return null;
+        }
+        return new PixelRect(x, y, (int)Math.Round(w), (int)Math.Round(h));
+    }
+
+    private void SaveHostBounds(PresentationDisplayGroup group, PixelRect placement)
+    {
+        bool hasPfd = group.Slots.Any(s => s.Zone == AttentionDisplayRole.Pfd);
+        bool hasMfd = group.Slots.Any(s => s.Zone == AttentionDisplayRole.Mfd);
+        if (hasPfd && hasMfd)
+        {
+            pmBounds = placement;
+        }
+        else if (hasPfd)
+        {
+            pfdBounds = placement;
+        }
+        else if (hasMfd)
+        {
+            mfdBounds = placement;
+        }
     }
 
     private void PlaceForwardHost(CockpitFrame frame)
@@ -468,55 +652,42 @@ public sealed class DockHost : Grid
     }
 
     private void EnsureCockpit(
-        AttentionDisplayRole role,
+        int hostIndex,
+        PresentationDisplayGroup group,
         PixelRect? kept,
         CockpitFrame frame)
     {
-        if (cockpits.ContainsKey(role))
+        if (cockpits.ContainsKey(hostIndex))
         {
             return;
         }
-        CockpitHostWindow created = new(this, role, kept, frame);
-        created.Dismissed += (_, _) => CockpitClosed(role, created);
-        cockpits[role] = created;
+        CockpitHostWindow created = new(this, hostIndex, group, kept, frame);
+        created.Dismissed += (_, _) => CockpitClosed(hostIndex, created);
+        cockpits[hostIndex] = created;
         WindowOpened?.Invoke(this, created);
         created.Show();
     }
 
     private void CloseCockpits()
     {
-        foreach ((AttentionDisplayRole role, CockpitHostWindow open) in cockpits.ToList())
+        foreach ((_, CockpitHostWindow open) in cockpits.ToList())
         {
             if (open.IsVisible)
             {
-                if (role == AttentionDisplayRole.Pfd)
-                {
-                    pfdBounds = open.Placement;
-                }
-                else
-                {
-                    mfdBounds = open.Placement;
-                }
+                SaveHostBounds(open.Group, open.Placement);
                 open.CloseQuietly();
             }
         }
         cockpits.Clear();
     }
 
-    private void CockpitClosed(AttentionDisplayRole role, CockpitHostWindow closed)
+    private void CockpitClosed(int hostIndex, CockpitHostWindow closed)
     {
-        if (!cockpits.Remove(role))
+        if (!cockpits.Remove(hostIndex))
         {
             return;
         }
-        if (role == AttentionDisplayRole.Pfd)
-        {
-            pfdBounds = closed.Placement;
-        }
-        else
-        {
-            mfdBounds = closed.Placement;
-        }
+        SaveHostBounds(closed.Group, closed.Placement);
         if (closed.ShutDown)
         {
             return;
@@ -925,16 +1096,15 @@ public sealed class DockHost : Grid
             // Shown in its place, a window over the editors docks there.
             PeekAt(null);
         }
-        if (topology == WorkspaceTopology.Cockpit && window.Mode == ToolMode.Docked)
+        CockpitHostWindow? targetCockpit = null;
+        if (window.Mode == ToolMode.Docked && !AnchorHostedInMain(window.Anchor))
         {
             AttentionDisplayRole role = CockpitRoleOf(window.Anchor);
-            if (role == AttentionDisplayRole.Pfd)
+            targetCockpit = cockpits.Values.FirstOrDefault(c => c.Group.Slots.Any(s => s.Zone == role));
+            if (targetCockpit is not null)
             {
-                activePfd = window;
-            }
-            else
-            {
-                activeMfd = window;
+                AttentionDisplayRole slotKey = targetCockpit.IsSplit ? role : targetCockpit.Role;
+                activeCockpitTools[(targetCockpit.HostIndex, slotKey)] = window;
             }
         }
         if (window.Mode == ToolMode.Docked)
@@ -956,10 +1126,9 @@ public sealed class DockHost : Grid
         }
         Layout();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
-        if (topology == WorkspaceTopology.Cockpit && window.Mode == ToolMode.Docked && forward
-            && cockpits.TryGetValue(CockpitRoleOf(window.Anchor), out CockpitHostWindow? target))
+        if (forward && targetCockpit is not null)
         {
-            target.Activate();
+            targetCockpit.Activate();
         }
         if (forward && window.TakesKeysAsShown && !AgentAsks.Inputting)
         {
@@ -1005,7 +1174,7 @@ public sealed class DockHost : Grid
 
     /// <summary>Whether a window would open over the editors rather than in its place: titled tabs name the windows, it
     /// docks, and no window of its place stands open there.</summary>
-    private bool PeeksAt(ToolWindow window) => topology != WorkspaceTopology.Cockpit && titledTabs && window is { Mode: ToolMode.Docked, Unserved: null } && panes[window.Anchor].Window is null;
+    private bool PeeksAt(ToolWindow window) => AnchorHostedInMain(window.Anchor) && titledTabs && window is { Mode: ToolMode.Docked, Unserved: null } && panes[window.Anchor].Window is null;
 
     /// <summary>Opens a window whose place stands hidden over the editors beside its edge, as large as its area, until the
     /// keys or a press go elsewhere in the IDE's window, Escape or Hide puts it away, or its edge tab is clicked again; its
@@ -1516,8 +1685,9 @@ public sealed class DockHost : Grid
         {
             placed.TryAdd(id, other);
         }
-        PixelRect? pfd = cockpits.TryGetValue(AttentionDisplayRole.Pfd, out CockpitHostWindow? pfdWin) ? pfdWin.Placement : pfdBounds;
-        PixelRect? mfd = cockpits.TryGetValue(AttentionDisplayRole.Mfd, out CockpitHostWindow? mfdWin) ? mfdWin.Placement : mfdBounds;
+        PixelRect? pfd = FindPlacementBounds(singleRole: AttentionDisplayRole.Pfd, requirePm: false) ?? pfdBounds;
+        PixelRect? mfd = FindPlacementBounds(singleRole: AttentionDisplayRole.Mfd, requirePm: false) ?? mfdBounds;
+        PixelRect? pm = FindPlacementBounds(singleRole: AttentionDisplayRole.Pfd, requirePm: true) ?? pmBounds;
         return new DockLayout
         {
             Windows = placed,
@@ -1527,7 +1697,22 @@ public sealed class DockHost : Grid
             Wide = wideSizes,
             PfdBounds = pfd is { } pb ? [pb.X, pb.Y, pb.Width, pb.Height] : null,
             MfdBounds = mfd is { } mb ? [mb.X, mb.Y, mb.Width, mb.Height] : null,
+            PmBounds = pm is { } pmb ? [pmb.X, pmb.Y, pmb.Width, pmb.Height] : null,
         };
+
+        PixelRect? FindPlacementBounds(AttentionDisplayRole singleRole, bool requirePm)
+        {
+            foreach (CockpitHostWindow cockpit in cockpits.Values)
+            {
+                bool hasPfd = cockpit.Group.Slots.Any(s => s.Zone == AttentionDisplayRole.Pfd);
+                bool hasMfd = cockpit.Group.Slots.Any(s => s.Zone == AttentionDisplayRole.Mfd);
+                if (requirePm ? (hasPfd && hasMfd) : (hasPfd != hasMfd && cockpit.Group.Slots.Any(s => s.Zone == singleRole)))
+                {
+                    return cockpit.Placement;
+                }
+            }
+            return null;
+        }
     }
 
     /// <summary>A kept layout over the windows there are; one it does not name stays where it was added. Applied over
@@ -1580,6 +1765,7 @@ public sealed class DockHost : Grid
         apart = wide ? across : wideSizes;
         pfdBounds = layout.PfdBounds is [int px, int py, int pw, int ph] ? new PixelRect(px, py, pw, ph) : null;
         mfdBounds = layout.MfdBounds is [int mx, int my, int mw, int mh] ? new PixelRect(mx, my, mw, mh) : null;
+        pmBounds = layout.PmBounds is [int pmx, int pmy, int pmw, int pmh] ? new PixelRect(pmx, pmy, pmw, pmh) : null;
         Active = Served.FirstOrDefault(w => w.IsShown);
         Layout();
         foreach (ToolWindow tabbed in Served.Where(w => w is { Mode: ToolMode.Editor, IsShown: true }))
@@ -1613,74 +1799,42 @@ public sealed class DockHost : Grid
     /// shortcut has replaced.</summary>
     public void FollowKeys()
     {
-        if (topology == WorkspaceTopology.Cockpit)
-        {
-            return;
-        }
-        leftStripe.Fill(OnStripes);
-        rightStripe.Fill(OnStripes);
+        leftStripe.Fill(pfdHostedInMain ? MainHostedOnStripes : []);
+        rightStripe.Fill(mfdHostedInMain ? MainHostedOnStripes : []);
         FillEdges();
     }
 
     internal void Layout()
     {
-        if (topology == WorkspaceTopology.Cockpit)
+        if (activeGroups.Count > 1 || !pfdHostedInMain || !mfdHostedInMain)
         {
             EnsureCockpits();
-            PeekAt(null);
-            foreach (ToolPane pane in panes.Values)
+            foreach (CockpitHostWindow hostWindow in cockpits.Values)
             {
-                pane.Show(null);
-                pane.ShowTabs([], sights[ToolAnchor.LeftTop]);
-            }
-            peekPane.Show(null);
-            foreach ((AttentionDisplayRole role, TabsInSight sight) in
-                ((AttentionDisplayRole, TabsInSight)[])
-                [(AttentionDisplayRole.Pfd, pfdSight),
-                 (AttentionDisplayRole.Mfd, mfdSight)])
-            {
-                List<ToolWindow> stack = CockpitStack(role);
-                ToolWindow? current = role == AttentionDisplayRole.Pfd ? activePfd : activeMfd;
-                if (current is null || !stack.Contains(current))
+                if (hostWindow.IsSplit)
                 {
-                    current = stack.FirstOrDefault(w => w.IsShown) ?? stack.FirstOrDefault();
-                }
-                if (role == AttentionDisplayRole.Pfd)
-                {
-                    activePfd = current;
+                    foreach ((AttentionDisplayRole role, _) in hostWindow.SlotPanes)
+                    {
+                        List<ToolWindow> stack = CockpitStack(role);
+                        UpdateCockpitSlot(hostWindow, role, role, stack);
+                    }
                 }
                 else
                 {
-                    activeMfd = current;
-                }
-                if (cockpits.TryGetValue(role, out CockpitHostWindow? hostWindow))
-                {
-                    hostWindow.ShowStack(current, stack, sight);
+                    List<ToolWindow> stack = CockpitStackForGroup(hostWindow.Group);
+                    UpdateCockpitSlot(hostWindow, hostWindow.Role, hostWindow.Role, stack);
                 }
             }
-            foreach (Stripe stripe in (Stripe[])[leftStripe, rightStripe])
-            {
-                stripe.Fill([]);
-                stripe.IsVisible = false;
-            }
-            foreach (EdgeTabs edge in (EdgeTabs[])[leftEdge, rightEdge, bottomEdge])
-            {
-                edge.Fill([], null, sights);
-                edge.IsVisible = false;
-            }
-            ColumnDefinitions[0].Width = new GridLength(0);
-            ColumnDefinitions[6].Width = new GridLength(0);
-            RowDefinitions[3].Height = new GridLength(0);
-            Fit();
-            return;
         }
-        if (peeked is { } over && !(titledTabs && over is { IsShown: true, IsClosed: false, Unserved: null, Mode: ToolMode.Docked }))
+        if (peeked is { } over && !(AnchorHostedInMain(over.Anchor) && titledTabs && over is { IsShown: true, IsClosed: false, Unserved: null, Mode: ToolMode.Docked }))
         {
             PeekAt(null);
         }
         foreach ((ToolAnchor anchor, ToolPane pane) in panes)
         {
-            pane.Show(Served.FirstOrDefault(w => w.Anchor == anchor && w.IsShown && w.Mode == ToolMode.Docked && w != peeked));
+            pane.Show(AnchorHostedInMain(anchor)
+                ? Served.FirstOrDefault(w => w.Anchor == anchor && w.IsShown && w.Mode == ToolMode.Docked && w != peeked)
+                : null);
             pane.Closes = closesOffStripe;
             pane.AutoHides = titledTabs;
         }
@@ -1688,9 +1842,9 @@ public sealed class DockHost : Grid
         {
             if (pane.Beside is { } beside)
             {
-                beside.Fill(NamedBeside(anchor) is { } other ? TabbedAt(other) : [], peeked, sights[beside.Place]);
+                beside.Fill(AnchorHostedInMain(anchor) && NamedBeside(anchor) is { } other ? TabbedAt(other) : [], peeked, sights[beside.Place]);
             }
-            pane.ShowTabs(titledTabs && pane.Window is not null ? TabbedAt(anchor) : [], sights[anchor]);
+            pane.ShowTabs(AnchorHostedInMain(anchor) && titledTabs && pane.Window is not null ? TabbedAt(anchor) : [], sights[anchor]);
         }
         // After the places, so a window docked from over the editors has left them.
         peekPane.Show(peeked);
@@ -1698,11 +1852,39 @@ public sealed class DockHost : Grid
         Split(leftArea, panes[ToolAnchor.LeftTop], panes[ToolAnchor.LeftBottom], rows: true);
         Split(rightArea, panes[ToolAnchor.RightTop], panes[ToolAnchor.RightBottom], rows: true);
         Split(bottomArea, panes[ToolAnchor.BottomLeft], panes[ToolAnchor.BottomRight], rows: false);
-        leftStripe.Fill(OnStripes);
-        rightStripe.Fill(OnStripes);
+        leftStripe.Fill(pfdHostedInMain ? MainHostedOnStripes : []);
+        rightStripe.Fill(mfdHostedInMain ? MainHostedOnStripes : []);
         FillEdges();
         FoldStripes();
         Fit();
+    }
+
+    private void UpdateCockpitSlot(
+        CockpitHostWindow hostWindow,
+        AttentionDisplayRole slotRole,
+        AttentionDisplayRole sightRole,
+        IReadOnlyList<ToolWindow> stack)
+    {
+        (int HostIndex, AttentionDisplayRole Role) key = (hostWindow.HostIndex, slotRole);
+        activeCockpitTools.TryGetValue(key, out ToolWindow? current);
+        if (current is null || !stack.Contains(current))
+        {
+            current = stack.FirstOrDefault(w => w.IsShown) ?? stack.FirstOrDefault();
+        }
+        activeCockpitTools[key] = current;
+        if (!cockpitSights.TryGetValue(key, out TabsInSight? sight))
+        {
+            sight = new TabsInSight();
+            cockpitSights[key] = sight;
+        }
+        if (hostWindow.IsSplit)
+        {
+            hostWindow.ShowSlot(slotRole, current, stack, sight);
+        }
+        else
+        {
+            hostWindow.ShowStack(current, stack, sight);
+        }
     }
 
     /// <summary>Under titled tabs, the windows of a place showing none are named along the frame's edge, those of a bottom
@@ -1712,7 +1894,7 @@ public sealed class DockHost : Grid
     private void FillEdges()
     {
         List<ToolWindow> edged = titledTabs
-            ? [.. OnStripes.Where(w => panes[w.Anchor].Window is null && !(Across(w.Anchor) is { } other && NamedBeside(other) == w.Anchor))]
+            ? [.. MainHostedOnStripes.Where(w => panes[w.Anchor].Window is null && !(Across(w.Anchor) is { } other && NamedBeside(other) == w.Anchor))]
             : [];
         foreach (EdgeTabs edge in (EdgeTabs[])[leftEdge, rightEdge, bottomEdge])
         {
@@ -1726,7 +1908,7 @@ public sealed class DockHost : Grid
     /// <summary>Under titled tabs, the bottom place whose windows a bottom place's foot names at its end: the other one, while
     /// it shows none and this one shows a window; else null.</summary>
     private ToolAnchor? NamedBeside(ToolAnchor anchor) =>
-        titledTabs && Across(anchor) is { } other && panes[anchor].Window is not null && panes[other].Window is null && OnStripes.Any(w => w.Anchor == other) ? other : null;
+        titledTabs && Across(anchor) is { } other && AnchorHostedInMain(other) && panes[anchor].Window is not null && panes[other].Window is null && OnStripes.Any(w => w.Anchor == other) ? other : null;
 
     /// <summary>Hidden Tool Windows' menu, the one way a place's tabs with no room are reached, at its foot or wherever a
     /// place showing none is named: each window by its icon and name, opening as its tab would.</summary>
@@ -1856,18 +2038,14 @@ public sealed class DockHost : Grid
     /// and each edge shows while it has tabs.</summary>
     private void FoldStripes()
     {
-        if (topology == WorkspaceTopology.Cockpit)
+        foreach ((Stripe stripe, EdgeTabs edge, int column, bool hosted) in ((Stripe, EdgeTabs, int, bool)[])[(leftStripe, leftEdge, 0, pfdHostedInMain), (rightStripe, rightEdge, 6, mfdHostedInMain)])
         {
-            return;
-        }
-        foreach ((Stripe stripe, EdgeTabs edge, int column) in ((Stripe, EdgeTabs, int)[])[(leftStripe, leftEdge, 0), (rightStripe, rightEdge, 6)])
-        {
-            bool shown = !titledTabs && (dragged || stripe.HasIcons || Served.Any(w => w.IsClosed && stripe.Lists(w.Anchor)));
+            bool shown = hosted && !titledTabs && (dragged || stripe.HasIcons || Served.Any(w => w.IsClosed && stripe.Lists(w.Anchor)));
             stripe.IsVisible = shown;
-            edge.IsVisible = titledTabs && edge.HasTabs;
+            edge.IsVisible = hosted && titledTabs && edge.HasTabs;
             ColumnDefinitions[column].Width = new GridLength(shown ? StripeWidth : edge.IsVisible ? EdgeTabs.Breadth : 0);
         }
-        bottomEdge.IsVisible = titledTabs && bottomEdge.HasTabs;
+        bottomEdge.IsVisible = mfdHostedInMain && titledTabs && bottomEdge.HasTabs;
         RowDefinitions[3].Height = new GridLength(bottomEdge.IsVisible ? EdgeTabs.Breadth : 0);
     }
 

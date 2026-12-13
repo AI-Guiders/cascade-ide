@@ -58,6 +58,10 @@ public partial class MainWindow
             {
                 ApplySettings(settings with { Topology = WorkspaceTopology.Compact });
             }
+            else
+            {
+                Dock.TopologyWire = Docking.CockpitTopology.CompactWire;
+            }
         };
     }
 
@@ -265,6 +269,10 @@ public partial class MainWindow
         session.Debug.CallsASecond = next.RecordedCallsASecond;
         session.Debug.SetRecording(next.RecordCalls);
         Dock.Topology = next.Topology;
+        if (!PassengerApp.ShowsNoWindow)
+        {
+            Dock.ApplyDisplayConfig(Docking.DisplayConfigSources.Load(workspaceRoot: session.Folder));
+        }
     }
 
     /// <summary>The language kept last said to be one no installed face draws, by its tag.</summary>

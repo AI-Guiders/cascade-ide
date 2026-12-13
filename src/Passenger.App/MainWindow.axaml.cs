@@ -1205,6 +1205,10 @@ public partial class MainWindow : IdeWindow
         OfferAgents();
         ListenForGodotEditors();
         ListenForUnityEditors();
+        if (!PassengerApp.ShowsNoWindow)
+        {
+            Dock.ApplyDisplayConfig(Docking.DisplayConfigSources.Load(workspaceRoot: folder));
+        }
     }
 
     /// <summary>The Structure tool window, built as it is first shown or asked for.</summary>

@@ -28,6 +28,8 @@
     <!-- The first start's pictures of Passenger in each theme it carries, dark and light (Welcome/FirstStartView.cs), taken
          by just first-start-shots. -->
     <AvaloniaResource Include="Assets/FirstStart/*.webp" />
+    <!-- Default CascadeIDE display TOML baseline (merged with user settings.toml and repo .cascade/workspace.toml). -->
+    <EmbeddedResource Include="Docking/defaults-display.toml" LogicalName="Docking/defaults-display.toml" />
     <!-- MSBuild's own schemas (dotnet/msbuild, MIT), which the .NET SDK does not carry: the elements, properties, items,
          metadata and tasks the code help in project files offers and describes (MSBuild/MSBuildSchema.cs). -->
     <EmbeddedResource Include="MSBuild/Schemas/*.xsd" LogicalName="MSBuild/%(Filename)%(Extension)" />

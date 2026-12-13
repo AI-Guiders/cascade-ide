@@ -4,42 +4,81 @@ using AIGuiders.Platform.IntermediateRepresentation.Presentation;
 using AIGuiders.Platform.Notations.Presentation.Topology;
 using Avalonia;
 using Avalonia.Platform;
+using AttentionDisplayRole = AIGuiders.Platform.Modeling.Presentation.AttentionDisplayRole;
 using PlatformWindowFit = AIGuiders.Platform.Execution.Presentation.Binding.WindowFit;
 
 namespace Passenger.App.Docking;
 
-/// <summary>Target bounds for one logical host of <c>(P)(F)(M)</c> on an OS screen.</summary>
+/// <summary>Target bounds for one logical display host on an OS screen.</summary>
 public readonly record struct CockpitFrame(PixelPoint Position, Size Size, PixelRect WorkingArea, double Scaling);
 
-/// <summary>Resolved 3-window <c>(P)(F)(M)</c> topology and screen bindings for <see cref="CockpitHostWindow"/> and
-/// <see cref="MainWindow"/>.</summary>
+/// <summary>One resolved display host window paired with its parsed <see cref="PresentationDisplayGroup"/> and screen frame.</summary>
+public sealed record CockpitHostPlacement(
+    int HostIndex,
+    PresentationDisplayGroup Group,
+    CockpitFrame Frame)
+{
+    public bool Contains(AttentionDisplayRole role) => Group.Slots.Any(slot => slot.Zone == role);
+}
+
+/// <summary>Resolved topology groups, screen bindings, and frames for any grammar wire.</summary>
 public sealed record CockpitPlacement(
     PresentationTopology Topology,
+    IReadOnlyList<PresentationDisplayGroup> Groups,
     DisplayBindingProfile Binding,
-    CockpitFrame Pfd,
-    CockpitFrame Forward,
-    CockpitFrame Mfd);
+    IReadOnlyList<CockpitHostPlacement> Hosts,
+    int ForwardHostIndex)
+{
+    public CockpitFrame Pfd => FindRole(AttentionDisplayRole.Pfd);
 
-/// <summary>Parses <c>(P)(F)(M)</c> via <see cref="TopologyNotation"/>, loads <see cref="DisplayBindingProfile"/> via
+    public CockpitFrame Forward => FindRole(AttentionDisplayRole.Forward);
+
+    public CockpitFrame Mfd => FindRole(AttentionDisplayRole.Mfd);
+
+    private CockpitFrame FindRole(AttentionDisplayRole role)
+    {
+        foreach (CockpitHostPlacement host in Hosts)
+        {
+            if (host.Contains(role))
+            {
+                return host.Frame;
+            }
+        }
+        return Hosts[0].Frame;
+    }
+}
+
+/// <summary>Parses topology wires via <see cref="TopologyNotation"/>, loads <see cref="DisplayBindingProfile"/> via
 /// <see cref="DisplayBindingSources"/>, and resolves screen frames via <see cref="DisplayPlacementResolver"/>.</summary>
 public static class CockpitTopology
 {
     public const string CockpitWire = "(P)(F)(M)";
     public const string CompactWire = "single";
 
-    public static PresentationTopology ParseCockpit()
+    public static PresentationTopology ParseCockpit() => Parse(CockpitWire).Topology;
+
+    public static (PresentationTopology Topology, IReadOnlyList<PresentationDisplayGroup> Groups) Parse(
+        string? wire,
+        TopologyGrammar? grammar = null)
     {
-        TopologyParseResult parsed = TopologyNotation.Parse(CockpitWire);
+        string effectiveWire = string.IsNullOrWhiteSpace(wire) ? CompactWire : wire.Trim();
+        TopologyGrammar effectiveGrammar = grammar ?? TopologyGrammar.Default;
+        TopologyParseResult parsed = TopologyNotation.Parse(effectiveWire, effectiveGrammar);
         if (!parsed.IsSuccess || parsed.Topology is null)
         {
-            throw new InvalidOperationException(parsed.Error ?? $"Failed to parse topology wire '{CockpitWire}'.");
+            throw new InvalidOperationException(parsed.Error ?? $"Failed to parse topology wire '{effectiveWire}'.");
         }
-        return parsed.Topology;
+        DisplayGroupsParseResult groupResult = TopologyNotation.ParseDisplayGroups(effectiveWire, effectiveGrammar);
+        if (!groupResult.IsSuccess || groupResult.Groups.Count == 0)
+        {
+            throw new InvalidOperationException(groupResult.Error ?? $"Failed to parse display groups '{effectiveWire}'.");
+        }
+        return (parsed.Topology, groupResult.Groups);
     }
 
-    public static ISource<DisplayBindingProfile> DefaultBindingSource(int screenCount)
+    public static ISource<DisplayBindingProfile> DefaultBindingSource(int screenCount, string? wire = null, TopologyGrammar? grammar = null)
     {
-        PresentationTopology topology = ParseCockpit();
+        PresentationTopology topology = Parse(string.IsNullOrWhiteSpace(wire) ? CockpitWire : wire, grammar).Topology;
         List<DisplayScreenInfo> dummyScreens = [.. Enumerable.Range(0, Math.Max(1, screenCount))
             .Select(i => new DisplayScreenInfo(new PlatformWindowFit.Box(i * 1920, 0, 1920, 1080), 1.0, IsPrimary: i == 0))];
         DisplayBindingProfile profile = DisplayPlacementResolver.CreateDefaultBinding(topology, dummyScreens);
@@ -50,28 +89,65 @@ public static class CockpitTopology
         IReadOnlyList<Screen> screens,
         ISource<DisplayBindingProfile>? bindingSource = null,
         int? preferredForwardScreenIndex = null) =>
-        Resolve(IdeWindow.ToDisplayScreens(screens), bindingSource, preferredForwardScreenIndex);
+        Resolve(CockpitWire, IdeWindow.ToDisplayScreens(screens), null, bindingSource, preferredForwardScreenIndex);
+
+    public static CockpitPlacement Resolve(
+        string wire,
+        IReadOnlyList<Screen> screens,
+        TopologyGrammar? grammar = null,
+        ISource<DisplayBindingProfile>? bindingSource = null,
+        int? preferredForwardScreenIndex = null) =>
+        Resolve(wire, IdeWindow.ToDisplayScreens(screens), grammar, bindingSource, preferredForwardScreenIndex);
 
     public static CockpitPlacement Resolve(
         IReadOnlyList<(PixelRect WorkingArea, double Scaling)> screens,
         ISource<DisplayBindingProfile>? bindingSource = null,
         int? preferredForwardScreenIndex = null) =>
-        Resolve([.. screens.Select((s, i) => new DisplayScreenInfo(ToBox(s.WorkingArea), s.Scaling, IsPrimary: i == 0))],
-            bindingSource, preferredForwardScreenIndex);
+        Resolve(
+            CockpitWire,
+            [.. screens.Select((s, i) => new DisplayScreenInfo(ToBox(s.WorkingArea), s.Scaling, IsPrimary: i == 0))],
+            null,
+            bindingSource,
+            preferredForwardScreenIndex);
+
+    public static CockpitPlacement Resolve(
+        string wire,
+        IReadOnlyList<(PixelRect WorkingArea, double Scaling)> screens,
+        TopologyGrammar? grammar = null,
+        ISource<DisplayBindingProfile>? bindingSource = null,
+        int? preferredForwardScreenIndex = null) =>
+        Resolve(
+            wire,
+            [.. screens.Select((s, i) => new DisplayScreenInfo(ToBox(s.WorkingArea), s.Scaling, IsPrimary: i == 0))],
+            grammar,
+            bindingSource,
+            preferredForwardScreenIndex);
 
     public static CockpitPlacement Resolve(
         IReadOnlyList<(PixelRect WorkingArea, double Scaling, string? DeviceName)> screens,
         ISource<DisplayBindingProfile>? bindingSource = null,
         int? preferredForwardScreenIndex = null) =>
-        Resolve([.. screens.Select((s, i) => new DisplayScreenInfo(ToBox(s.WorkingArea), s.Scaling, IsPrimary: i == 0, s.DeviceName))],
-            bindingSource, preferredForwardScreenIndex);
+        Resolve(
+            CockpitWire,
+            [.. screens.Select((s, i) => new DisplayScreenInfo(ToBox(s.WorkingArea), s.Scaling, IsPrimary: i == 0, s.DeviceName))],
+            null,
+            bindingSource,
+            preferredForwardScreenIndex);
 
     public static CockpitPlacement Resolve(
         IReadOnlyList<DisplayScreenInfo> screens,
         ISource<DisplayBindingProfile>? bindingSource = null,
+        int? preferredForwardScreenIndex = null) =>
+        Resolve(CockpitWire, screens, null, bindingSource, preferredForwardScreenIndex);
+
+    public static CockpitPlacement Resolve(
+        string wire,
+        IReadOnlyList<DisplayScreenInfo> screens,
+        TopologyGrammar? grammar = null,
+        ISource<DisplayBindingProfile>? bindingSource = null,
         int? preferredForwardScreenIndex = null)
     {
-        PresentationTopology topology = ParseCockpit();
+        (PresentationTopology topology, IReadOnlyList<PresentationDisplayGroup> groups) = Parse(wire, grammar);
         DisplayBindingProfile? binding = bindingSource?.Load();
         DisplayPlacementOptions options = new()
         {
@@ -79,12 +155,19 @@ public static class CockpitTopology
             PreferredForwardScreenIndex = preferredForwardScreenIndex,
         };
         DisplayPlacementPlan plan = DisplayPlacementResolver.Resolve(topology, screens, binding, options);
-        return new CockpitPlacement(
-            topology,
-            plan.Binding,
-            ToCockpitFrame(plan.Frames[0]),
-            ToCockpitFrame(plan.Frames[1]),
-            ToCockpitFrame(plan.Frames[2]));
+        List<CockpitHostPlacement> hosts = new(groups.Count);
+        int forwardIndex = -1;
+        for (int i = 0; i < groups.Count; i++)
+        {
+            CockpitFrame frame = ToCockpitFrame(plan.Frames[i]);
+            CockpitHostPlacement host = new(i, groups[i], frame);
+            hosts.Add(host);
+            if (forwardIndex < 0 && host.Contains(AttentionDisplayRole.Forward))
+            {
+                forwardIndex = i;
+            }
+        }
+        return new CockpitPlacement(topology, groups, plan.Binding, hosts, forwardIndex);
     }
 
     private static PlatformWindowFit.Box ToBox(PixelRect rect) => new(rect.X, rect.Y, rect.Width, rect.Height);
