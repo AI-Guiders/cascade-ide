@@ -28,6 +28,7 @@ public partial class MainWindow
             }
         };
         cascadeChords = new Docking.CascadeChordHost(this, ShowCascadeChordStatus);
+        cascadeChords.AttachChrome(CascadeChordMirror, CascadeChordOverlay, CommandArmedLamp);
         AddHandler(Avalonia.Input.InputElement.PointerPressedEvent, (_, _) =>
         {
             if (cascadeChords?.IsArmed == true)

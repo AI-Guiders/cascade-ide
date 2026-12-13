@@ -78,6 +78,8 @@ public partial class MainWindow : IdeWindow
 
     public Docking.CockpitTelemetryHost CockpitTelemetry => cockpitTelemetry;
 
+    internal Editor.KeymapDispatcher KeyDispatcher => keys;
+
     public MainWindow()
     {
         UiThread.Own();
@@ -306,6 +308,8 @@ public partial class MainWindow : IdeWindow
         };
         testGutter = new Testing.TestGutter(Bottom.TestTree);
         cockpitTelemetry = new Docking.CockpitTelemetryHost(Editors);
+        ReadinessLampStrip.Items = cockpitTelemetry.HealthLamps();
+        cockpitTelemetry.HealthChanged += (_, _) => UiThread.Post(() => ReadinessLampStrip.Items = cockpitTelemetry.HealthLamps());
         cockpitTelemetry.SuggestedMfdPage += (_, toolId) =>
         {
             if (Dock.IsCockpit)

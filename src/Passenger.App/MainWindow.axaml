@@ -92,6 +92,9 @@
                     <Button Name="HotReloadButton" IsVisible="False" />
                     <Button Name="StopButton" />
                     <Border Classes="toolbarRule" />
+                    <docking:AnnunciatorLampStrip Name="ReadinessLampStrip" VerticalAlignment="Center"
+                                                  app:ShrinkingRow.GoesWhole="True" />
+                    <Border Classes="toolbarRule" />
                     <Button Name="SearchButton" />
                     <Button Name="SettingsButton" />
                 </app:ShrinkingRow>
@@ -129,6 +132,13 @@
                          no room for them they go whole, still in the Navigate menu and on their keys. -->
                     <Button Name="BackButton" app:ShrinkingRow.GoesWhole="True" />
                     <Button Name="ForwardButton" app:ShrinkingRow.GoesWhole="True" />
+                </app:ShrinkingRow>
+
+                <!-- Centered CascadeIDE CMD lamp + melody mirror in the top toolbar. -->
+                <app:ShrinkingRow Name="ToolbarCenter" DockPanel.Dock="Top" Spacing="{x:Static app:Gaps.Normal}" VerticalAlignment="Center"
+                                  ClipToBounds="True" WindowDecorationProperties.ElementRole="User">
+                    <docking:CommandArmedStripLampCell Name="CommandArmedLamp" VerticalAlignment="Center" />
+                    <docking:CascadeChordMirrorView Name="CascadeChordMirror" VerticalAlignment="Center" />
                 </app:ShrinkingRow>
             </app:ToolbarRow>
             <app:ThemeBackdrop Place="Frame" />
@@ -292,6 +302,9 @@
         <!-- A popup placed at a line that the editor's rows cannot hold whole, over the tool windows (PopupPlacement.Place). -->
         <Canvas Name="LineOverflow" x:FieldModifier="internal" Grid.Row="1" />
     </Grid>
+
+    <!-- CascadeChord (Ctrl+K) HUD overlay: non-focus-stealing mirror, lit CMD lamp, and melody suggestions. -->
+    <docking:CascadeChordOverlayView Name="CascadeChordOverlay" />
 
     <!-- Popups (Go to File, Go to Line) over everything; a click outside one dismisses it. -->
     <Panel Name="Overlay" IsVisible="False" Background="Transparent">

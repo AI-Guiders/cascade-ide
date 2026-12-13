@@ -202,6 +202,49 @@ public sealed class CockpitTelemetryHost : IDataAcquisition, IDisposable
         return Health;
     }
 
+    public IReadOnlyList<AnnunciatorLampItem> HealthLamps()
+    {
+        List<AnnunciatorLampItem> lamps = [];
+        foreach (IdeHealthSegment segment in Health.Segments)
+        {
+            (string shortLabel, string title) = segment.Source switch
+            {
+                IdeHealthSource.Build => ("BLD", "Build"),
+                IdeHealthSource.Tests => ("TST", "Tests"),
+                IdeHealthSource.Debug => ("DBG", "Debug"),
+                IdeHealthSource.Git => ("GIT", "Git"),
+                _ => ("SYS", segment.Source.ToString()),
+            };
+            AnnunciatorLampLevel level = ClassifySegmentLevel(segment);
+            lamps.Add(new AnnunciatorLampItem(shortLabel, title, segment.LineText, level, shortLabel));
+        }
+        return lamps;
+    }
+
+    private static AnnunciatorLampLevel ClassifySegmentLevel(IdeHealthSegment segment)
+    {
+        string text = segment.LineText;
+        if (segment.IsBuildRunning
+            || text.Contains("running", StringComparison.OrdinalIgnoreCase))
+        {
+            return AnnunciatorLampLevel.Advisory;
+        }
+        if (text.Contains("fail", StringComparison.OrdinalIgnoreCase)
+            || text.Contains("error", StringComparison.OrdinalIgnoreCase))
+        {
+            return AnnunciatorLampLevel.Critical;
+        }
+        if (segment.Source == IdeHealthSource.Debug && text.Contains("pause", StringComparison.OrdinalIgnoreCase))
+        {
+            return AnnunciatorLampLevel.Caution;
+        }
+        if (segment.Source == IdeHealthSource.Git && text.Contains('(', StringComparison.Ordinal))
+        {
+            return AnnunciatorLampLevel.Advisory;
+        }
+        return AnnunciatorLampLevel.Ok;
+    }
+
     public void RecordIngress(string source, string? cmdLine, string? verb) =>
         ingressBus.TryPublish(new IngressEvent(source, cmdLine, verb, DateTimeOffset.UtcNow));
 

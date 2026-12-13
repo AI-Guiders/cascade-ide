@@ -23,7 +23,7 @@ internal sealed class CascadeChordIntentSession
         AwaitMelodyTail,
     }
 
-    private readonly Action notifyOverlayProperties;
+    private readonly Action<bool> notifyOverlayProperties;
     private readonly Action<string, int?> executeChordCommand;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(TimeoutSeconds) };
     private readonly MelodyCaptureStack captureStack = new();
@@ -34,7 +34,7 @@ internal sealed class CascadeChordIntentSession
     private long startedAt;
 
     public CascadeChordIntentSession(
-        Action notifyOverlayProperties,
+        Action<bool> notifyOverlayProperties,
         Action<string, int?> executeChordCommand)
     {
         this.notifyOverlayProperties = notifyOverlayProperties;
@@ -53,6 +53,18 @@ internal sealed class CascadeChordIntentSession
     public bool IsArmed => phase != Phase.Idle;
 
     public string MelodyTail => phase == Phase.AwaitMelodyTail ? melodyTail : string.Empty;
+
+    public string ActiveProfileTag =>
+        captureStack.Current?.Profile.ToString() ?? nameof(MelodyLineProfile.PureByNote);
+
+    public void PickSuggestion(string alias, Action resetRiderPending)
+    {
+        if (phase != Phase.AwaitMelodyTail || string.IsNullOrWhiteSpace(alias))
+        {
+            return;
+        }
+        ApplyMelodyTail(alias.Trim().ToLowerInvariant(), resetRiderPending);
+    }
 
     public string BuildChoicesHint()
     {
@@ -77,6 +89,7 @@ internal sealed class CascadeChordIntentSession
         startedAt = Stopwatch.GetTimestamp();
         captureStack.Reset(new MelodyCaptureFrame(IntentMelodyAliases.GetGraphCatalog().RootNodeId, string.Empty, MelodyLineProfile.PureByNote));
         RestartTimer();
+        notifyOverlayProperties(false);
     }
 
     public void EndIdle()
@@ -90,7 +103,7 @@ internal sealed class CascadeChordIntentSession
         melodyTail = string.Empty;
         chordSteps.Clear();
         captureStack.Reset(new MelodyCaptureFrame(IntentMelodyAliases.GetGraphCatalog().RootNodeId, string.Empty, MelodyLineProfile.PureByNote));
-        notifyOverlayProperties();
+        notifyOverlayProperties(true);
     }
 
     public bool TryConsumeKeyDown(
@@ -257,7 +270,7 @@ internal sealed class CascadeChordIntentSession
 
         startedAt = Stopwatch.GetTimestamp();
         RestartTimer();
-        notifyOverlayProperties();
+        notifyOverlayProperties(true);
         e.Handled = true;
         handled = true;
         return true;
@@ -342,7 +355,7 @@ internal sealed class CascadeChordIntentSession
             MelodyLineProfile.PureByNote));
         startedAt = Stopwatch.GetTimestamp();
         RestartTimer();
-        notifyOverlayProperties();
+        notifyOverlayProperties(true);
     }
 
     private void CommitEnterFromMelodyInput()

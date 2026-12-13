@@ -41,6 +41,7 @@ public readonly record struct MelodyRootEntry(
     string? PaletteHintSlug,
     string? PaletteUsageHint,
     string? PaletteUsageCategory,
+    string? DisplayTitle,
     MelodyDescriptor Descriptor,
     NormalizedKeySequence NormalizedSequence);
 
@@ -84,6 +85,7 @@ internal static class IntentMelodyAliases
         public string? MelodyPaletteHintSlug { get; set; }
         public string? MelodyPaletteUsageHint { get; set; }
         public string? MelodyPaletteUsageCategory { get; set; }
+        public string? SlashDisplayTitle { get; set; }
     }
 
     internal sealed class TailWireClassToml
@@ -285,6 +287,7 @@ internal static class IntentMelodyAliases
                 MelodyPaletteHintSlug = GetString(t, "melody_palette_hint_slug"),
                 MelodyPaletteUsageHint = GetString(t, "melody_palette_usage_hint"),
                 MelodyPaletteUsageCategory = GetString(t, "melody_palette_usage_category"),
+                SlashDisplayTitle = ReadSlashDisplayTitle(t),
             });
         }
         return list.Count == 0 ? null : list;
@@ -386,6 +389,7 @@ internal static class IntentMelodyAliases
                 NormOptional(block.MelodyPaletteHintSlug),
                 NormOptional(block.MelodyPaletteUsageHint),
                 NormOptional(block.MelodyPaletteUsageCategory),
+                NormOptional(block.SlashDisplayTitle),
                 normalizedDescriptor,
                 normalizedSeq);
         }
@@ -448,6 +452,33 @@ internal static class IntentMelodyAliases
 
     private static string? GetString(TomlTable t, string key) =>
         t.TryGetValue(key, out object? v) && v is string s ? s : null;
+
+    private static string? ReadSlashDisplayTitle(TomlTable commandTable)
+    {
+        if (!commandTable.TryGetValue("slash", out object? raw) || raw is not TomlTableArray arr || arr.Count == 0)
+        {
+            return null;
+        }
+        if (arr[0] is not TomlTable first)
+        {
+            return null;
+        }
+        string? path = GetString(first, "path")?.Trim();
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return null;
+        }
+        string[] parts = path.TrimStart('/').Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+        {
+            return null;
+        }
+        return string.Join(" > ", parts.Select(CapitalizeToken));
+    }
+
+    private static string CapitalizeToken(string token) =>
+        token.Length == 0 ? string.Empty
+        : char.ToUpperInvariant(token[0]) + token[1..];
 
     private static string[]? GetStringArray(TomlTable t, string key)
     {

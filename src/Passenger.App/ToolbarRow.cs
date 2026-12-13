@@ -20,7 +20,9 @@ public sealed class ToolbarRow : Panel
     /// chevron and ellipsis: a project's, a branch's and a run target's, so each stays readable and the next gives way instead.</summary>
     public const double ReadableLeast = 104;
 
-    private Control? Start => Children.FirstOrDefault(c => DockPanel.GetDock(c) != Dock.Right);
+    private Control? Start => Children.FirstOrDefault(c => DockPanel.GetDock(c) is not (Dock.Right or Dock.Top));
+
+    private Control? Center => Children.FirstOrDefault(c => DockPanel.GetDock(c) == Dock.Top);
 
     private IEnumerable<Control> Ends => Children.Where(c => DockPanel.GetDock(c) == Dock.Right);
 
@@ -70,6 +72,16 @@ public sealed class ToolbarRow : Panel
             start.Measure(availableSize.WithWidth(Math.Max(0, availableSize.Width - ends)));
             height = Math.Max(height, start.DesiredSize.Height);
         }
+        if (Center is { } center)
+        {
+            center.Measure(availableSize);
+            double gap = Math.Max(0, availableSize.Width - ends - (start?.DesiredSize.Width ?? 0) - (Gaps.Normal * 2));
+            if (center.DesiredSize.Width > gap)
+            {
+                center.Measure(default);
+            }
+            height = Math.Max(height, center.DesiredSize.Height);
+        }
         return new Size(double.IsInfinity(availableSize.Width) ? ends + (start?.DesiredSize.Width ?? 0) : availableSize.Width, height);
     }
 
@@ -91,7 +103,22 @@ public sealed class ToolbarRow : Panel
             right -= end.DesiredSize.Width;
             end.Arrange(new Rect(right, 0, end.DesiredSize.Width, finalSize.Height));
         }
-        Start?.Arrange(new Rect(0, 0, Math.Max(0, right), finalSize.Height));
+        double startRoom = Math.Max(0, right);
+        Start?.Arrange(new Rect(0, 0, startRoom, finalSize.Height));
+        if (Center is { } center)
+        {
+            double cw = center.DesiredSize.Width;
+            double startUsed = Start?.DesiredSize.Width ?? 0;
+            if (cw > 0 && startUsed + cw + (Gaps.Normal * 2) <= right)
+            {
+                double cx = Math.Clamp((finalSize.Width - cw) / 2, startUsed + Gaps.Normal, right - cw - Gaps.Normal);
+                center.Arrange(new Rect(cx, 0, cw, finalSize.Height));
+            }
+            else
+            {
+                center.Arrange(default);
+            }
+        }
         return finalSize;
     }
 }

@@ -55,6 +55,9 @@ internal sealed class CascadeChordHost
     private readonly KeyGesture paletteGesture;
     private readonly KeyGesture rootGesture;
     private readonly CascadeChordIntentSession session;
+    private CascadeChordMirrorView? mirrorView;
+    private CascadeChordOverlayView? overlayView;
+    private CommandArmedStripLampCell? statusLamp;
     private bool resettingRiderPending;
 
     public CascadeChordHost(MainWindow owner, Action<Words?> showStatus)
@@ -71,6 +74,19 @@ internal sealed class CascadeChordHost
 
     public bool IsSuppressingRiderReset => resettingRiderPending;
 
+    public void AttachChrome(
+        CascadeChordMirrorView mirror,
+        CascadeChordOverlayView overlay,
+        CommandArmedStripLampCell lamp)
+    {
+        mirrorView = mirror;
+        overlayView = overlay;
+        statusLamp = lamp;
+        overlay.Bind(alias => session.PickSuggestion(alias, () => ResetRiderPending(owner.KeyDispatcher)));
+        ShownWords.Set(lamp, ToolTip.TipProperty, WindowWords.PrefixPressed(KeyWords.Of(rootGesture.Key, rootGesture.KeyModifiers)));
+        UpdateChrome();
+    }
+
     public static bool TryResolveActionIds(string query, out IReadOnlyList<string> actionIds)
     {
         if (!IntentMelodyAliases.TryGetTail(query, out string tail))
@@ -83,6 +99,29 @@ internal sealed class CascadeChordHost
             .Select(m => CommandIdToActionId.TryGetValue(m.CommandId, out string? actionId) ? actionId : null)
             .OfType<string>()
             .Distinct(StringComparer.Ordinal)];
+        return true;
+    }
+
+    internal static bool TryResolveMelodyMatches(
+        string query,
+        ActionRegistry actions,
+        out IReadOnlyList<(string Slug, string CommandId, IdeAction Action)> matches)
+    {
+        if (!IntentMelodyAliases.TryGetTail(query, out string tail))
+        {
+            matches = [];
+            return false;
+        }
+
+        List<(string Slug, string CommandId, IdeAction Action)> list = [];
+        foreach ((string alias, string commandId) in IntentMelodyAliases.FilterByTailPrefix(tail))
+        {
+            if (CommandIdToActionId.TryGetValue(commandId, out string? actionId) && actions[actionId] is { } action)
+            {
+                list.Add((alias, commandId, action));
+            }
+        }
+        matches = list;
         return true;
     }
 
@@ -101,29 +140,36 @@ internal sealed class CascadeChordHost
             popupOpen,
             preset,
             owner.ShowFindAction,
-            () =>
-            {
-                resettingRiderPending = true;
-                try
-                {
-                    dispatcher.Reset();
-                }
-                finally
-                {
-                    resettingRiderPending = false;
-                }
-            });
+            () => ResetRiderPending(dispatcher));
     }
 
     public void Disarm() => session.EndIdle();
 
-    public void NotifyArmed() => NotifyOverlay();
+    public void NotifyArmed() => NotifyOverlay(true);
 
     internal static bool TryMapCommandIdToActionId(string commandId, out string actionId) =>
         CommandIdToActionId.TryGetValue(commandId, out actionId!);
 
-    private void NotifyOverlay()
+    private void ResetRiderPending(KeymapDispatcher dispatcher)
     {
+        resettingRiderPending = true;
+        try
+        {
+            dispatcher.Reset();
+        }
+        finally
+        {
+            resettingRiderPending = false;
+        }
+    }
+
+    private void NotifyOverlay(bool updateStatusBar)
+    {
+        UpdateChrome();
+        if (!updateStatusBar)
+        {
+            return;
+        }
         if (!session.IsArmed)
         {
             showStatus(null);
@@ -137,6 +183,60 @@ internal sealed class CascadeChordHost
         }
         Words rootWords = KeyWords.Of(rootGesture.Key, rootGesture.KeyModifiers);
         showStatus(WindowWords.PrefixPressed(Words.Joined(" ", rootWords, Words.Code(detail))));
+    }
+
+    private void UpdateChrome()
+    {
+        if (statusLamp is not null)
+        {
+            statusLamp.IsArmed = session.IsArmed;
+        }
+        mirrorView?.Update(session.IsArmed, rootGesture, session.MelodyTail, session.ActiveProfileTag);
+        if (overlayView is null)
+        {
+            return;
+        }
+        if (!session.IsArmed || string.IsNullOrEmpty(session.MelodyTail))
+        {
+            overlayView.Update(false, paletteGesture, string.Empty, []);
+            return;
+        }
+
+        IReadOnlyList<CascadeChordOverlaySuggestion> suggestions = BuildSuggestions();
+        overlayView.Update(
+            true,
+            paletteGesture,
+            session.MelodyTail,
+            suggestions);
+    }
+
+    private IReadOnlyList<CascadeChordOverlaySuggestion> BuildSuggestions()
+    {
+        List<CascadeChordOverlaySuggestion> rows = [];
+        foreach ((string alias, string commandId) in IntentMelodyAliases.FilterByTailPrefix(session.MelodyTail))
+        {
+            if (!ParametricIntentMelody.IsChordEligibleAlias(alias))
+            {
+                continue;
+            }
+            bool hasEntry = IntentMelodyCatalog.TryGetRoot(alias, out MelodyRootEntry entry);
+            Words title = hasEntry && !string.IsNullOrWhiteSpace(entry.DisplayTitle)
+                ? Words.Code(entry.DisplayTitle)
+                : CommandIdToActionId.TryGetValue(commandId, out string? actionId) && owner.Actions[actionId] is { } action
+                    ? action.Title
+                    : Words.Code(commandId);
+            string profile = hasEntry
+                ? entry.Descriptor.Profile.ToString()
+                : nameof(AIGuiders.Platform.Modeling.Command.Melody.MelodyLineProfile.PureByNote);
+            bool requiresEnter = IntentMelodyAliases.HasStrictLongerAliasPrefix(alias)
+                || ParametricIntentMelody.ChordDefersInstantExecuteForExactAlias(alias);
+            rows.Add(new CascadeChordOverlaySuggestion(alias, commandId, title, profile, requiresEnter));
+            if (rows.Count >= 16)
+            {
+                break;
+            }
+        }
+        return rows;
     }
 
     private void ExecuteCommand(string commandId, int? lineNumber)

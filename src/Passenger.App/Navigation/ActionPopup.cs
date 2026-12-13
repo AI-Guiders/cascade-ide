@@ -15,6 +15,7 @@ public sealed class ActionPopup : SearchPopup<IdeAction>
     private readonly ActionRegistry actions;
     private readonly ActionContext context;
     private readonly IReadOnlyList<string> recent;
+    private readonly Dictionary<string, (string Slug, string CommandId)> melodyRowsByAction = new(StringComparer.Ordinal);
 
     public ActionPopup(ActionRegistry actions, ActionContext context, IReadOnlyList<string> recent, string? initialQuery = null)
         : base(NavigationWords.Actions, NavigationWords.TypeAction, PopupFrame.Wide, initialQuery)
@@ -27,9 +28,24 @@ public sealed class ActionPopup : SearchPopup<IdeAction>
 
     protected override void QueryChanged()
     {
-        IReadOnlyList<IdeAction> found = Docking.CascadeChordHost.TryResolveActionIds(Query, out IReadOnlyList<string> melodyIds)
-            ? [.. melodyIds.Select(id => actions[id]).OfType<IdeAction>()]
-            : actions.Find(Query);
+        melodyRowsByAction.Clear();
+        IReadOnlyList<IdeAction> found;
+        if (Docking.CascadeChordHost.TryResolveMelodyMatches(Query, actions, out IReadOnlyList<(string Slug, string CommandId, IdeAction Action)> melodyMatches))
+        {
+            List<IdeAction> list = [];
+            foreach ((string slug, string commandId, IdeAction action) in melodyMatches)
+            {
+                if (melodyRowsByAction.TryAdd(action.Id, (slug, commandId)))
+                {
+                    list.Add(action);
+                }
+            }
+            found = list;
+        }
+        else
+        {
+            found = actions.Find(Query);
+        }
         // What can run now first, each part in the order the words found it, or by group with nothing typed.
         ILookup<bool, IdeAction> runs = found.ToLookup(action => action.CanRun(context));
         IEnumerable<IdeAction> runnable = runs[true];
@@ -54,12 +70,17 @@ public sealed class ActionPopup : SearchPopup<IdeAction>
         ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Background = Brushes.Transparent, Children = { title, group, keys } };
         return row.Showing<IdeAction>(action =>
         {
-            ShownWords.Set(title, TextBlock.TextProperty, action.Title);
+            bool isMelody = melodyRowsByAction.TryGetValue(action.Id, out (string Slug, string CommandId) melody);
+            Words titleWords = isMelody ? Words.Code($"c:{melody.Slug}") : action.Title;
+            Words groupWords = isMelody
+                ? Words.Joined(" · ", action.Title, Words.Code(melody.CommandId))
+                : action.Group;
+            ShownWords.Set(title, TextBlock.TextProperty, titleWords);
             // Listed, so it can be found, but greyed: it cannot run here.
             Words? why = actions.WhyNot(action.Id, context);
             title.Classes.Set(StyleClasses.Muted, why is not null);
             ShownWords.Set(row, ToolTip.TipProperty, why);
-            ShownWords.Set(group, TextBlock.TextProperty, action.Group);
+            ShownWords.Set(group, TextBlock.TextProperty, groupWords);
             ShownWords.Set(keys, TextBlock.TextProperty, actions.ShortcutsShown(action.Id));
         });
     }
